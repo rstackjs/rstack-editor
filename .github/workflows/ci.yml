@@ -56,14 +56,12 @@ jobs:
       - name: Unit Test
         run: pnpm run test:unit
 
-  # ======== E2E: Windows + macOS ========
-  # Windows and macOS are the platforms users run the extension on. Linux E2E
-  # is deliberately not run here: rstack-ecosystem-ci runs the suites on
-  # ubuntu-latest (rstackjs/rstack-editor#40), and for that `e2e/run.mjs`
-  # re-execs under `xvfb-run` when DISPLAY is unset. The old concern that
-  # non-atomic fixture writes race inotify on Linux was tested and did not
-  # reproduce (rstackjs/rstack-editor#67), so the exclusion is about CI cost,
-  # not correctness.
+  # ======== E2E: Windows + Ubuntu (PR), Windows + macOS (push main) ========
+  # Pull requests run ubuntu-latest instead of macos-latest to avoid long macOS
+  # runner queues while still covering POSIX + Windows (`e2e/run.mjs` re-execs
+  # under `xvfb-run` on Linux when DISPLAY is unset; the old inotify concern
+  # did not reproduce in rstackjs/rstack-editor#67). Pushes to `main` keep
+  # macos-latest + windows-latest so macOS-specific regressions are still caught.
   e2e:
     name: E2E (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -71,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: ${{ github.event_name == 'push' && fromJSON('["windows-latest", "macos-latest"]') || fromJSON('["windows-latest", "ubuntu-latest"]') }}
 
     steps:
       - name: Checkout
