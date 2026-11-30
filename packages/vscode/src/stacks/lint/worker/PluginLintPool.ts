@@ -12,30 +12,23 @@ type PluginHostFactory = (
   onLog: (record: { level: string; source: string; text: string }) => void,
 ) => Promise<PluginLintHost>;
 
-// Extract the 4th `typeServices` transport parameter when `@rslint/core >= 0.11.0`
-// declares it, falling back to a structurally compatible shape under `< 0.11.0`.
-type ExtractedTypeServiceTransport =
-  Parameters<PluginLintHost['lint']> extends [
-    any,
-    any?,
-    any?,
-    (infer Transport)?,
-  ]
-    ? unknown extends Transport
-      ? never
-      : NonNullable<Transport>
-    : never;
-
 type FallbackTypeServiceTransport = (
   request: unknown,
   signal?: AbortSignal,
 ) => Promise<{ status?: 'closed' | 'cancelled' }>;
 
-export type PluginTypeServiceTransport = [
-  ExtractedTypeServiceTransport,
-] extends [never]
-  ? FallbackTypeServiceTransport
-  : ExtractedTypeServiceTransport;
+// Use `@rslint/core >= 0.11.0`'s 4th `typeServices` parameter type when
+// declared; fall back to a structurally compatible shape under `< 0.11.0`.
+export type PluginTypeServiceTransport = PluginLintHost['lint'] extends (
+  req: any,
+  signal: any,
+  attachments: any,
+  typeServices: infer Transport,
+) => any
+  ? unknown extends Transport
+    ? FallbackTypeServiceTransport
+    : NonNullable<Transport>
+  : FallbackTypeServiceTransport;
 
 export type PluginLintRequest = EslintPluginLintRequest & {
   retiredTypeServices?: readonly string[];
@@ -52,9 +45,7 @@ type LintHostWithTypeServices = {
 
 function isRetirementOnlyRequest(request: PluginLintRequest): boolean {
   return (
-    request.files.length === 0 &&
-    Array.isArray(request.retiredTypeServices) &&
-    request.retiredTypeServices.length > 0
+    request.files.length === 0 && (request.retiredTypeServices?.length ?? 0) > 0
   );
 }
 
