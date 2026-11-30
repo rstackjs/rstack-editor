@@ -32,6 +32,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { downloadAndUnzipVSCode, runTests } from '@vscode/test-electron';
+import { writeRepoPackageManager } from '../pnpmInstall';
 import { vscodeTestCachePath } from '../vscodeTestCache';
 
 interface TestSuite {
@@ -135,6 +136,8 @@ async function runIsolatedSuite(
         path.join(profileRoot, 'node_modules'),
         process.platform === 'win32' ? 'junction' : 'dir',
       );
+    } else {
+      writeRepoPackageManager(profileRoot, extensionDevelopmentPath);
     }
 
     await runTests({

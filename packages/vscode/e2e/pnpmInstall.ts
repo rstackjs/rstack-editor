@@ -1,7 +1,31 @@
 import { execFile as execFileCallback } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
 import { promisify } from 'node:util';
 
 const execFile = promisify(execFileCallback);
+
+/**
+ * Writes the repo's `packageManager` pin into a tmpdir sandbox parent so
+ * Corepack reuses the cached pnpm instead of fetching `pnpm/latest` from npm.
+ */
+export function writeRepoPackageManager(
+  sandboxRoot: string,
+  extensionDevelopmentPath: string,
+): void {
+  const { packageManager } = JSON.parse(
+    fs.readFileSync(
+      path.resolve(extensionDevelopmentPath, '../../package.json'),
+      'utf8',
+    ),
+  ) as { packageManager?: string };
+  if (packageManager) {
+    fs.writeFileSync(
+      path.join(sandboxRoot, 'package.json'),
+      `${JSON.stringify({ packageManager })}\n`,
+    );
+  }
+}
 
 /**
  * Runs `pnpm install --frozen-lockfile --ignore-scripts` in `cwd`. pnpm 11

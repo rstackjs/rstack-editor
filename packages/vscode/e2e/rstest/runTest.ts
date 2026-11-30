@@ -28,6 +28,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { runTests } from '@vscode/test-electron';
+import { writeRepoPackageManager } from '../pnpmInstall';
 import { vscodeTestCachePath } from '../vscodeTestCache';
 
 // Repo-relative fixture dirs whose installs this slice needs. workspace-2 has
@@ -134,6 +135,7 @@ async function main() {
       recursive: true,
       filter: (source) => path.basename(source) !== 'node_modules',
     });
+    writeRepoPackageManager(recoveryRoot, extensionDevelopmentPath);
     await runTests({
       ...launchOptions,
       extensionTestsPath: path.resolve(
