@@ -12,6 +12,52 @@ type PluginHostFactory = (
   onLog: (record: { level: string; source: string; text: string }) => void,
 ) => Promise<PluginLintHost>;
 
+// Extract the 4th `typeServices` transport parameter when `@rslint/core >= 0.11.0`
+// declares it, falling back to a structurally compatible shape under `< 0.11.0`.
+type ExtractedTypeServiceTransport =
+  Parameters<PluginLintHost['lint']> extends [
+    any,
+    any?,
+    any?,
+    (infer Transport)?,
+  ]
+    ? unknown extends Transport
+      ? never
+      : NonNullable<Transport>
+    : never;
+
+type FallbackTypeServiceTransport = (
+  request: unknown,
+  signal?: AbortSignal,
+) => Promise<{ status?: 'closed' | 'cancelled' }>;
+
+export type PluginTypeServiceTransport = [
+  ExtractedTypeServiceTransport,
+] extends [never]
+  ? FallbackTypeServiceTransport
+  : ExtractedTypeServiceTransport;
+
+export type PluginLintRequest = EslintPluginLintRequest & {
+  retiredTypeServices?: readonly string[];
+};
+
+type LintHostWithTypeServices = {
+  lint(
+    req: EslintPluginLintRequest,
+    signal?: AbortSignal,
+    attachments?: undefined,
+    typeServices?: PluginTypeServiceTransport,
+  ): Promise<EslintPluginLintResult>;
+};
+
+function isRetirementOnlyRequest(request: PluginLintRequest): boolean {
+  return (
+    request.files.length === 0 &&
+    Array.isArray(request.retiredTypeServices) &&
+    request.retiredTypeServices.length > 0
+  );
+}
+
 const MAX_GRACE_GENERATIONS = 1;
 
 export class PluginLintPool {
@@ -182,8 +228,9 @@ export class PluginLintPool {
   }
 
   async lint(
-    request: EslintPluginLintRequest,
+    request: PluginLintRequest,
     token?: CancellationToken,
+    typeServiceTransport?: PluginTypeServiceTransport,
   ): Promise<EslintPluginLintResult> {
     if (this.disposed) return { results: [] };
 
@@ -196,6 +243,7 @@ export class PluginLintPool {
       state = this.generations.get(request.generation);
     }
     if (request.generation && !state) {
+      if (isRetirementOnlyRequest(request)) return { results: [] };
       throw new Error(
         `unknown ESLint-plugin config generation: ${request.generation}`,
       );
@@ -203,7 +251,9 @@ export class PluginLintPool {
     if (!state) return { results: [] };
     const host = state.host;
     if (!host) {
-      if (token?.isCancellationRequested) return { results: [] };
+      if (token?.isCancellationRequested || isRetirementOnlyRequest(request)) {
+        return { results: [] };
+      }
       const generation = request.generation ?? this.activeGeneration;
       throw new Error(
         `LSP pluginLint requested for config generation ${JSON.stringify(generation)} without an activated plugin host`,
@@ -224,7 +274,13 @@ export class PluginLintPool {
         }
         signal = controller.signal;
       }
-      return await host.lint(request, signal);
+      const lintHost: LintHostWithTypeServices = host;
+      return await lintHost.lint(
+        request,
+        signal,
+        undefined,
+        typeServiceTransport,
+      );
     } finally {
       cancellationSubscription?.dispose();
       state.activeLints--;

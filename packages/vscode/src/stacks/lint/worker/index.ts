@@ -3,8 +3,8 @@ import type {
   ActivateConfigsRequest,
   LoadConfigsRequest,
 } from '@rslint/core/config-loader';
-import type { EslintPluginLintRequest } from '@rslint/core/eslint-plugin';
 import {
+  CancellationTokenSource,
   createMessageConnection,
   type CancellationToken,
   type MessageConnection,
@@ -14,7 +14,11 @@ import {
   withProcessExitAsThrow,
   type ConfigTransactionControlRequest,
 } from './ConfigTransactionAdapter';
-import { PluginLintPool } from './PluginLintPool';
+import {
+  PluginLintPool,
+  type PluginLintRequest,
+  type PluginTypeServiceTransport,
+} from './PluginLintPool';
 import {
   stampConfigRefresh,
   type ConfigRefreshParams,
@@ -140,6 +144,45 @@ function forwardRequest(
     : target.sendRequest(method, params, token);
 }
 
+type TypeServiceRequest = Parameters<PluginTypeServiceTransport>[0];
+type TypeServiceResponse = Awaited<ReturnType<PluginTypeServiceTransport>>;
+
+export function createTypeServiceTransport(
+  goConnection: Pick<MessageConnection, 'sendRequest'>,
+): PluginTypeServiceTransport {
+  return async (
+    request: TypeServiceRequest,
+    signal?: AbortSignal,
+  ): Promise<TypeServiceResponse> => {
+    // Short-circuit before sending: vscode-jsonrpc's pre-cancelled token
+    // uses Event.None and never emits $/cancelRequest for the request.
+    if (signal?.aborted) {
+      return { status: 'cancelled' };
+    }
+    if (!signal) {
+      return goConnection.sendRequest<TypeServiceResponse>(
+        'rslint/typeService',
+        request,
+      );
+    }
+    const tokenSource = new CancellationTokenSource();
+    const onAbort = (): void => {
+      tokenSource.cancel();
+    };
+    signal.addEventListener('abort', onAbort, { once: true });
+    try {
+      return await goConnection.sendRequest<TypeServiceResponse>(
+        'rslint/typeService',
+        request,
+        tokenSource.token,
+      );
+    } finally {
+      signal.removeEventListener('abort', onAbort);
+      tokenSource.dispose();
+    }
+  };
+}
+
 interface EditorProxyOptions {
   readonly protocolVersion: number;
   readonly configPath?: string;
@@ -227,6 +270,7 @@ export async function runLintWorker(
     logger,
     installation.createPluginLintHost,
   );
+  const typeServiceTransport = createTypeServiceTransport(goConnection);
   let configDependencyFailure: ConfigDependencyFailure | undefined;
   let configError: string | undefined;
   let unconfigured = false;
@@ -302,7 +346,11 @@ export async function runLintWorker(
       case 'rslint/abortConfigs':
         return adapter.abortConfigs(params as ConfigTransactionControlRequest);
       case 'rslint/pluginLint':
-        return pluginLintPool.lint(params as EslintPluginLintRequest, token);
+        return pluginLintPool.lint(
+          params as PluginLintRequest,
+          token,
+          typeServiceTransport,
+        );
       default:
         return forwardRequest(editorConnection, method, params, token);
     }
