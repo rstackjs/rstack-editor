@@ -26,7 +26,10 @@ import {
   CONFIG_PROCESS_EXIT_CODE,
   type ConfigDependencyStatusNotification,
 } from '../../../src/stacks/lint/worker/configDependencyProtocol';
-import { registerEditorProxy } from '../../../src/stacks/lint/worker/index';
+import {
+  createTypeServiceTransport,
+  registerEditorProxy,
+} from '../../../src/stacks/lint/worker/index';
 
 const fakeGoSource = String.raw`
 let buffer = Buffer.alloc(0);
@@ -585,5 +588,127 @@ describe('lint worker bridged shim refusal (#93)', () => {
     gates.get('/second')?.resolve();
     await second;
     expect(seam.exit).toBe(realExit);
+  });
+});
+
+describe('lint worker typeService transport', () => {
+  function createConnectionPair() {
+    const clientToServer = new PassThrough();
+    const serverToClient = new PassThrough();
+    const client = createMessageConnection(
+      serverToClient,
+      clientToServer,
+      NullLogger,
+    );
+    const server = createMessageConnection(
+      clientToServer,
+      serverToClient,
+      NullLogger,
+    );
+    return {
+      client,
+      server,
+      dispose() {
+        client.dispose();
+        server.dispose();
+        clientToServer.destroy();
+        serverToClient.destroy();
+      },
+    };
+  }
+
+  it('forwards rslint/typeService requests and returns responses verbatim', async () => {
+    const pair = createConnectionPair();
+    const received: unknown[] = [];
+    try {
+      pair.server.onRequest('rslint/typeService', (params: unknown) => {
+        received.push(params);
+        if (received.length === 1) {
+          return { packets: ['AQID'] };
+        }
+        return { status: 'closed' };
+      });
+      pair.server.listen();
+      pair.client.listen();
+
+      const transport = createTypeServiceTransport(pair.client);
+      const firstRequest = {
+        session: 'session-1',
+        generation: 1,
+        open: true,
+        projection: '/project/src/index.ts',
+      };
+      const controller = new AbortController();
+      const firstResponse = await transport(firstRequest, controller.signal);
+      expect(firstResponse).toEqual({ packets: ['AQID'] });
+
+      // Calling without a signal also works and returns failure statuses verbatim.
+      const secondRequest = {
+        session: 'session-1',
+        generation: 1,
+      };
+      const secondResponse = await transport(secondRequest);
+      expect(secondResponse).toEqual({ status: 'closed' });
+
+      expect(received).toEqual([firstRequest, secondRequest]);
+
+      // Aborting after settlement is a no-op (listener was cleaned up).
+      controller.abort();
+    } finally {
+      pair.dispose();
+    }
+  });
+
+  it('propagates AbortSignal cancellation to Go via JSON-RPC $/cancelRequest', async () => {
+    const pair = createConnectionPair();
+    const requestReceived = Promise.withResolvers<void>();
+    const cancellationObserved = Promise.withResolvers<void>();
+    try {
+      pair.server.onRequest(
+        'rslint/typeService',
+        (_params: unknown, token) =>
+          new Promise((resolve) => {
+            requestReceived.resolve();
+            token.onCancellationRequested(() => {
+              cancellationObserved.resolve();
+              resolve({ status: 'cancelled' });
+            });
+          }),
+      );
+      pair.server.listen();
+      pair.client.listen();
+
+      const transport = createTypeServiceTransport(pair.client);
+      const controller = new AbortController();
+      const pending = transport(
+        { session: 'session-1', generation: 1, open: true },
+        controller.signal,
+      );
+
+      await requestReceived.promise;
+      controller.abort();
+      await cancellationObserved.promise;
+
+      expect(await pending).toEqual({ status: 'cancelled' });
+    } finally {
+      pair.dispose();
+    }
+  });
+
+  it('short-circuits a pre-aborted AbortSignal without sending a request', async () => {
+    const sendRequest = rs.fn();
+    const transport = createTypeServiceTransport({
+      sendRequest: sendRequest as never,
+    });
+    const controller = new AbortController();
+    controller.abort();
+
+    const response = await transport(
+      { session: 'session-1', generation: 1, open: true },
+      controller.signal,
+    );
+
+    expect(response).toEqual({ status: 'cancelled' });
+    expect(sendRequest).not.toHaveBeenCalled();
   });
 });
