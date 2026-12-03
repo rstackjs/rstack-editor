@@ -9,5 +9,5 @@ export const uncovered = ((
   args: string[],
   options: unknown,
 ) => {
-  return { stdout: '', stderr: '', exitCode: 0 };
+  return { stdout: '', stderr: '', exitCode: 0! };
 }) as unknown;

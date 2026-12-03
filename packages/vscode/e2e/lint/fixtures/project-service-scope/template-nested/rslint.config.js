@@ -14,7 +14,7 @@ export default [
       },
     },
     rules: {
-      '@typescript-eslint/no-unused-vars': 'error',
+      '@typescript-eslint/no-unnecessary-type-assertion': 'error',
       'no-var': 'error',
     },
   },
