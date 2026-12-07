@@ -1,23 +1,53 @@
 import { describe, expect, it, rs } from '@rstest/core';
-import type { TestFileResult, TestResult } from '@rstest/core';
+import type { TestCaseInfo, TestFileResult, TestResult } from '@rstest/core';
 import type vscode from 'vscode';
 import type { TestResultStatus } from '../../../src/stacks/test/compat/rstestPre013';
+import { RstestDiagnostics } from '../../../src/stacks/test/diagnostics';
+import { TestErrorStore } from '../../../src/stacks/test/errorStore';
 import type { Project } from '../../../src/stacks/test/project';
 import { TestRunReporter } from '../../../src/stacks/test/testRunReporter';
 
+const diagnosticEntries = new Map<string, vscode.Diagnostic[]>();
+
 rs.mock('vscode', () => {
   const vscode = {
+    Diagnostic: class {
+      source?: string;
+      constructor(
+        public range: unknown,
+        public message: string,
+        public severity: number,
+      ) {}
+    },
+    DiagnosticSeverity: { Error: 0 },
+    languages: {
+      createDiagnosticCollection: () => ({
+        clear: () => diagnosticEntries.clear(),
+        set: (uri: { toString(): string }, diagnostics: vscode.Diagnostic[]) =>
+          diagnosticEntries.set(uri.toString(), diagnostics),
+        dispose: () => diagnosticEntries.clear(),
+      }),
+    },
     Uri: {
       file: (fsPath: string) => ({
         fsPath,
+        scheme: 'file',
         toString: () => `file://${fsPath}`,
       }),
     },
     FileCoverage: class {},
-    Location: class {},
+    Location: class {
+      constructor(
+        public uri: unknown,
+        public range: unknown,
+      ) {}
+    },
     Position: class {},
     Range: class {},
-    TestMessage: class {},
+    TestMessage: class {
+      location?: unknown;
+      constructor(public message: string) {}
+    },
   };
   return { ...vscode, default: vscode };
 });
@@ -26,9 +56,11 @@ const TEST_PATH = '/workspace/adds.test.ts';
 const TEST_URI = `file://${TEST_PATH}`;
 
 const createRun = () => ({
+  started: rs.fn(),
   passed: rs.fn(),
   failed: rs.fn(),
   skipped: rs.fn(),
+  end: rs.fn(),
 });
 type RunSpies = ReturnType<typeof createRun>;
 type Outcome = Exclude<TestResultStatus, 'todo'>;
@@ -62,7 +94,10 @@ const fileResult = (status: string): TestFileResult =>
     results: [],
   });
 
-const caseResult = (status: string): TestResult =>
+const caseResult = (
+  status: string,
+  overrides: Partial<TestResult> = {},
+): TestResult =>
   payload<TestResult>({
     testId: 'case:adds',
     testPath: TEST_PATH,
@@ -71,6 +106,16 @@ const caseResult = (status: string): TestResult =>
     project: 'default',
     status,
     duration: 2,
+    ...overrides,
+  });
+
+const caseStart = (name: string, testId: string): TestCaseInfo =>
+  payload<TestCaseInfo>({
+    testId,
+    testPath: TEST_PATH,
+    name,
+    parentNames: [],
+    project: 'default',
   });
 
 const setup = () => {
@@ -148,5 +193,150 @@ describe('TestRunReporter unknown status', () => {
     expect(run.passed).not.toHaveBeenCalled();
     expect(run.failed).not.toHaveBeenCalled();
     expect(run.skipped).not.toHaveBeenCalled();
+  });
+});
+
+describe('TestRunReporter interrupted runs', () => {
+  const setupMultiCase = ({ coverageEnabled = false } = {}) => {
+    diagnosticEntries.clear();
+    const fileUri = {
+      fsPath: TEST_PATH,
+      scheme: 'file',
+      toString: () => TEST_URI,
+    };
+    const makeCase = (label: string) => ({
+      label,
+      uri: fileUri,
+      range: {},
+      children: new Map(),
+    });
+    const failedCase = makeCase('fails before cancel');
+    const runningCase = makeCase('runs until cancelled');
+    const pendingCase = makeCase('never starts');
+    const fileItem = {
+      label: 'adds.test.ts',
+      uri: fileUri,
+      children: new Map([
+        [failedCase.label, failedCase],
+        [runningCase.label, runningCase],
+        [pendingCase.label, pendingCase],
+      ]),
+    };
+    const project = payload<Project>({
+      testFiles: new Map([[TEST_URI, { testItem: fileItem }]]),
+    });
+    const firstRun = createRun();
+    const rerun = createRun();
+    const createTestRun = rs.fn(() => payload<vscode.TestRun>(rerun));
+    const diagnostics = new RstestDiagnostics();
+    const errorStore = new TestErrorStore();
+    const reporter = new TestRunReporter(
+      payload<vscode.TestRun>(firstRun),
+      project,
+      [],
+      coverageEnabled,
+      undefined,
+      createTestRun,
+      '/workspace/rstest.config.ts',
+      diagnostics,
+      errorStore,
+    );
+    return {
+      reporter,
+      firstRun,
+      rerun,
+      errorStore,
+      failedCase,
+      runningCase,
+      pendingCase,
+    };
+  };
+
+  it('does not end the caller-owned initial run when endActiveRun is called', () => {
+    const { reporter, firstRun } = setupMultiCase();
+
+    reporter.endActiveRun();
+
+    expect(firstRun.end).not.toHaveBeenCalled();
+  });
+
+  it('ends an interrupted continuous rerun without onTestRunEnd while keeping failures and unfinished cases', async () => {
+    const {
+      reporter,
+      firstRun,
+      rerun,
+      errorStore,
+      failedCase,
+      runningCase,
+      pendingCase,
+    } = setupMultiCase();
+
+    // First cycle finishes normally; startTestRun owns firstRun.end().
+    await reporter.onTestRunStart();
+    await reporter.onTestRunEnd();
+    expect(firstRun.end).not.toHaveBeenCalled();
+
+    // Second cycle creates an owned TestRun, records one failure, starts a
+    // second case, then stops without onTestRunEnd (watcher.close() interrupt).
+    await reporter.onTestRunStart();
+    reporter.onTestCaseStart(caseStart(failedCase.label, 'case:1'));
+    await reporter.onTestCaseResult(
+      caseResult('failed', {
+        testId: 'case:1',
+        name: failedCase.label,
+        errors: [{ message: 'failure before cancellation' }],
+      }),
+    );
+    reporter.onTestCaseStart(caseStart(runningCase.label, 'case:2'));
+
+    reporter.endActiveRun();
+    reporter.endActiveRun();
+
+    expect(rerun.end).toHaveBeenCalledTimes(1);
+    expect(rerun.failed).toHaveBeenCalledTimes(1);
+    expect(rerun.failed).toHaveBeenCalledWith(
+      failedCase,
+      [expect.objectContaining({ message: 'failure before cancellation' })],
+      2,
+    );
+    expect(rerun.started).toHaveBeenCalledWith(failedCase);
+    expect(rerun.started).toHaveBeenCalledWith(runningCase);
+    expect(rerun.started).not.toHaveBeenCalledWith(pendingCase);
+    expect(rerun.passed).not.toHaveBeenCalled();
+    expect(rerun.skipped).not.toHaveBeenCalled();
+    expect(errorStore.get(payload<vscode.TestItem>(failedCase))).toEqual([
+      expect.objectContaining({ message: 'failure before cancellation' }),
+    ]);
+    expect(diagnosticEntries.get(TEST_URI)).toEqual([
+      expect.objectContaining({
+        source: 'rstest',
+        message: `[${failedCase.label}] failure before cancellation`,
+      }),
+    ]);
+  });
+
+  it('ends an interrupted coverage-enabled continuous rerun without onCoverageEnd', async () => {
+    const { reporter, firstRun, rerun, failedCase } = setupMultiCase({
+      coverageEnabled: true,
+    });
+
+    await reporter.onTestRunStart();
+    await reporter.onTestRunEnd();
+    await reporter.onCoverageEnd();
+    expect(firstRun.end).not.toHaveBeenCalled();
+
+    await reporter.onTestRunStart();
+    await reporter.onTestCaseResult(
+      caseResult('failed', {
+        testId: 'case:1',
+        name: failedCase.label,
+        errors: [{ message: 'coverage failure before cancellation' }],
+      }),
+    );
+
+    reporter.endActiveRun();
+
+    expect(rerun.end).toHaveBeenCalledTimes(1);
+    expect(rerun.failed).toHaveBeenCalledTimes(1);
   });
 });

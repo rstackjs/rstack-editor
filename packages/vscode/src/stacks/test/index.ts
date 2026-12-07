@@ -471,6 +471,9 @@ class Rstest implements vscode.Disposable {
 
     const discoverTests = async (tests: readonly vscode.TestItem[]) => {
       for (const test of tests) {
+        if (token.isCancellationRequested) {
+          return;
+        }
         if (request.exclude?.includes(test)) {
           continue;
         }
@@ -512,6 +515,9 @@ class Rstest implements vscode.Disposable {
     };
 
     try {
+      if (token.isCancellationRequested) {
+        return;
+      }
       if (!include?.length) {
         if (this.workspaces.size === 1) {
           const workspace = this.workspaces.values().next().value!;

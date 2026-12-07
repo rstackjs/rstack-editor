@@ -262,13 +262,31 @@ export class TestRunReporter implements Reporter {
   }
 
   private isFirstRun = true;
+  // Subsequent continuous-run cycles create their own `vscode.TestRun` in
+  // `onTestRunStart`. Track that owned handle so worker cancellation or
+  // teardown can still end it when `@rstest/core` skips `onTestRunEnd`
+  // (e.g., `watcher.close()` interrupting an in-flight watch rerun). The first
+  // run is owned and ended by `startTestRun`'s `finally` block.
+  private ownedRun?: vscode.TestRun;
+
+  public endActiveRun() {
+    const run = this.ownedRun;
+    if (!run) return;
+    this.ownedRun = undefined;
+    if (this.run === run) {
+      this.run = undefined;
+    }
+    run.end();
+  }
 
   async onTestRunStart() {
     this.resolvedItems.clear();
     this.siblingCounters.clear();
     this.diagnostics?.clearForProject(this.projectKey);
     if (!this.isFirstRun) {
-      this.run = this.createTestRun?.();
+      this.endActiveRun();
+      this.ownedRun = this.createTestRun?.();
+      this.run = this.ownedRun;
     }
   }
 
@@ -278,7 +296,7 @@ export class TestRunReporter implements Reporter {
     if (this.isFirstRun) {
       this.onFinish?.();
     } else {
-      this.run?.end();
+      this.endActiveRun();
     }
     this.isFirstRun = false;
   }
@@ -287,7 +305,7 @@ export class TestRunReporter implements Reporter {
     if (this.isFirstRun) {
       this.onFinish?.();
     } else {
-      this.run?.end();
+      this.endActiveRun();
     }
     this.isFirstRun = false;
   }
