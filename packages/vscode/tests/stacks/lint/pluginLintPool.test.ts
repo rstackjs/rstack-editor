@@ -1,4 +1,9 @@
 import { expect, it, rs } from '@rstest/core';
+import type {
+  EslintPluginLintRequest,
+  TypeServiceHostTransport,
+} from '@rslint/core/eslint-plugin';
+import { CancellationTokenSource } from 'vscode-jsonrpc/node';
 import { PluginLintPool } from '../../../src/stacks/lint/worker/PluginLintPool';
 import { WorkerLogger } from '../../../src/stacks/lint/worker/logger';
 
@@ -64,6 +69,146 @@ it('preserves a failure across prepare abort and restores it after commit rollba
     await pool.prepare([], 'empty', 'removed');
     await pool.commit('removed');
     expect(pool.hostFailure).toBeUndefined();
+  } finally {
+    await pool.dispose();
+  }
+});
+
+const lintRequest = (
+  generation: string,
+  overrides?: Partial<EslintPluginLintRequest>,
+): EslintPluginLintRequest => ({
+  generation,
+  files: [],
+  rules: {},
+  collectFixes: false,
+  ...overrides,
+});
+
+it('forwards typeServiceTransport as the 4th host.lint argument and preserves request fields intact', async () => {
+  const descriptors = [
+    { configPath: '/project/rslint.config.mjs', configDirectory: '/project' },
+  ];
+  const lint = rs.fn(async (..._args: unknown[]) => ({ results: [] }));
+  const pool = new PluginLintPool(new WorkerLogger(), async () => ({
+    lint,
+    shutdown: async () => {},
+  }));
+  const transport: TypeServiceHostTransport = async () => ({
+    status: 'closed',
+  });
+  const tokenSource = new CancellationTokenSource();
+  try {
+    await pool.prepare(descriptors, 'typed', 'gen-1');
+    await pool.commit('gen-1');
+
+    const file = {
+      path: '/project/src/index.ts',
+      frame: 'AA==',
+      typeServices: {
+        session: 'session-1',
+        binding: { generation: 1, sourceFileName: '/project/src/index.ts' },
+      },
+    };
+    const request = lintRequest('gen-1', {
+      files: [file],
+      retiredTypeServices: ['session-0'],
+    });
+
+    await pool.lint(request, tokenSource.token, transport);
+
+    expect(lint).toHaveBeenCalledTimes(1);
+    const [
+      receivedReq,
+      receivedSignal,
+      receivedAttachments,
+      receivedTransport,
+    ] = lint.mock.calls[0];
+    expect(receivedReq).toBe(request);
+    expect(receivedSignal).toBeInstanceOf(AbortSignal);
+    expect(receivedAttachments).toBeUndefined();
+    expect(receivedTransport).toBe(transport);
+  } finally {
+    tokenSource.dispose();
+    await pool.dispose();
+  }
+});
+
+it('forwards retirement-only requests to an active host without short-circuiting', async () => {
+  const descriptors = [
+    { configPath: '/project/rslint.config.mjs', configDirectory: '/project' },
+  ];
+  const lint = rs.fn(async (..._args: unknown[]) => ({ results: [] }));
+  const pool = new PluginLintPool(new WorkerLogger(), async () => ({
+    lint,
+    shutdown: async () => {},
+  }));
+  const transport: TypeServiceHostTransport = async () => ({
+    status: 'closed',
+  });
+  try {
+    await pool.prepare(descriptors, 'typed', 'gen-1');
+    await pool.commit('gen-1');
+
+    const retirementRequest = lintRequest('gen-1', {
+      retiredTypeServices: ['session-1'],
+    });
+
+    const result = await pool.lint(retirementRequest, undefined, transport);
+    expect(result).toEqual({ results: [] });
+    expect(lint).toHaveBeenCalledTimes(1);
+    expect(lint.mock.calls[0][0]).toBe(retirementRequest);
+    expect(lint.mock.calls[0][3]).toBe(transport);
+  } finally {
+    await pool.dispose();
+  }
+});
+
+it('returns empty results for late retirement-only requests on evicted or hostless generations', async () => {
+  const descriptors = [
+    { configPath: '/project/rslint.config.mjs', configDirectory: '/project' },
+  ];
+  const pool = new PluginLintPool(
+    new WorkerLogger(),
+    async () => ({
+      lint: async () => ({ results: [] }),
+      shutdown: async () => {},
+    }),
+    0,
+  );
+  try {
+    // Keep gen-1 active while aborting gen-2 so gen-2 is evicted (!state)
+    // and cannot accidentally fall back to activeState.
+    await pool.prepare(descriptors, 'fp-1', 'gen-1');
+    await pool.commit('gen-1');
+    await pool.prepare(descriptors, 'fp-2', 'gen-2');
+    await pool.abort('gen-2');
+
+    // Evicted generation (!state): retirement-only succeeds cleanly.
+    expect(
+      await pool.lint(
+        lintRequest('gen-2', { retiredTypeServices: ['session-2'] }),
+      ),
+    ).toEqual({ results: [] });
+
+    // Non-retirement empty request on an unknown generation still throws.
+    await expect(pool.lint(lintRequest('gen-2'))).rejects.toThrow(
+      /unknown ESLint-plugin config generation/,
+    );
+
+    // Native-only generation (!state.host): retirement-only succeeds cleanly.
+    await pool.prepare([], 'empty', 'gen-empty');
+    await pool.commit('gen-empty');
+    expect(
+      await pool.lint(
+        lintRequest('gen-empty', { retiredTypeServices: ['session-old'] }),
+      ),
+    ).toEqual({ results: [] });
+
+    // Non-retirement request on a hostless generation still throws.
+    await expect(pool.lint(lintRequest('gen-empty'))).rejects.toThrow(
+      /without an activated plugin host/,
+    );
   } finally {
     await pool.dispose();
   }

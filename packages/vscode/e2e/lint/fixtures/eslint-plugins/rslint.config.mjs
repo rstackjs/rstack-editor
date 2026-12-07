@@ -13,4 +13,16 @@ export default [
       'no-console': 'error',
     },
   },
+  {
+    files: ['src/typed.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.json'],
+      },
+    },
+    plugins: { local },
+    rules: {
+      'local/no-secret-token': 'error',
+    },
+  },
 ];

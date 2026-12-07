@@ -146,4 +146,86 @@ suite('rslint object-form plugins integration', function () {
       `Expected native no-console merged with plugin diagnostics. Got: ${msgs}`,
     );
   });
+
+  // Extension-local addition (#145): exercises the lint worker's
+  // `rslint/typeService` transport with a cross-file type-aware plugin rule,
+  // live edits, superseding cancellation, and document close/retirement.
+  test('type-aware plugin rule queries Go type services across live edits', async () => {
+    const filePath = path.join(workspaceRoot(), 'src', 'typed.ts');
+    const doc = await vscode.workspace.openTextDocument(filePath);
+    const editor = await vscode.window.showTextDocument(doc);
+    const originalText = doc.getText();
+    const replaceAll = async (text: string): Promise<void> => {
+      const ok = await editor.edit((builder) =>
+        builder.replace(
+          new vscode.Range(
+            doc.positionAt(0),
+            doc.positionAt(doc.getText().length),
+          ),
+          text,
+        ),
+      );
+      assert.strictEqual(ok, true, 'expected editor edit to succeed');
+    };
+
+    try {
+      const initial = await waitForRslintDiagnostics(doc, (diags) =>
+        diags.some((d) => diagnosticRuleIdIncludes(d, 'local/no-secret-token')),
+      );
+      assert.ok(
+        initial.some(
+          (d) =>
+            diagnosticRuleIdIncludes(d, 'local/no-secret-token') &&
+            d.message.includes('SecretToken'),
+        ),
+        `Expected local/no-secret-token with SecretToken. Got: ${messages(initial)}`,
+      );
+
+      // Replace the SecretToken value with a plain string and add a native
+      // `no-console` marker so we confirm re-lint completion without a sleep.
+      await replaceAll("export const secret = 'safe';\nconsole.log(secret);\n");
+      const cleared = await waitForRslintDiagnostics(
+        doc,
+        (diags) =>
+          diags.some((d) => diagnosticRuleIdIncludes(d, 'no-console')) &&
+          !diags.some((d) =>
+            diagnosticRuleIdIncludes(d, 'local/no-secret-token'),
+          ),
+      );
+      assert.ok(
+        !cleared.some((d) =>
+          diagnosticRuleIdIncludes(d, 'local/no-secret-token'),
+        ),
+        `Expected local/no-secret-token to clear after edit. Got: ${messages(cleared)}`,
+      );
+
+      // Superseding edits exercise cancellation and session retirement before
+      // restoring the SecretToken expression.
+      await replaceAll(
+        "import { makeSecret } from './secret-types';\nexport const intermediate = makeSecret();\n",
+      );
+      await replaceAll(originalText);
+      const restored = await waitForRslintDiagnostics(
+        doc,
+        (diags) =>
+          !diags.some((d) => diagnosticRuleIdIncludes(d, 'no-console')) &&
+          diags.some((d) =>
+            diagnosticRuleIdIncludes(d, 'local/no-secret-token'),
+          ),
+      );
+      assert.ok(
+        restored.some(
+          (d) =>
+            diagnosticRuleIdIncludes(d, 'local/no-secret-token') &&
+            d.message.includes('SecretToken'),
+        ),
+        `Expected local/no-secret-token to return after edit. Got: ${messages(restored)}`,
+      );
+    } finally {
+      await replaceAll(originalText);
+      await vscode.commands.executeCommand(
+        'workbench.action.revertAndCloseActiveEditor',
+      );
+    }
+  });
 });
