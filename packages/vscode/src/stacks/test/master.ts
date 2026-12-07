@@ -606,14 +606,26 @@ export class RstestApi {
       errorStore,
     );
 
+    if (token.isCancellationRequested) {
+      return;
+    }
+
     const { worker, ...paths } = await this.createChildProcess(
       testRunReporter,
       kind === vscode.TestRunProfileKind.Debug,
       run,
       token,
     );
+    if (token.isCancellationRequested) {
+      worker.$close();
+      return;
+    }
     const cancellation = token.onCancellationRequested(() => {
-      void closeWorkerGracefully(worker).finally(onFinish);
+      cancellation.dispose();
+      void closeWorkerGracefully(worker).finally(() => {
+        testRunReporter.endActiveRun();
+        onFinish();
+      });
     });
 
     void worker
@@ -639,14 +651,16 @@ export class RstestApi {
         }
 
         if (continuous) {
-          worker.$close();
+          cancellation.dispose();
+          if (!worker.$closed) worker.$close();
         }
+        testRunReporter.endActiveRun();
         onFinish();
       })
       .finally(() => {
         if (!continuous) {
           cancellation.dispose();
-          worker.$close();
+          if (!worker.$closed) worker.$close();
         }
       });
 
@@ -807,6 +821,7 @@ export class RstestApi {
       const debug = createDebugWorker(testRunReporter, (reason) => {
         this.workers.delete(debug.worker);
         runningWorkers.delete(debug.worker);
+        testRunReporter.endActiveRun();
         if (
           started &&
           reason &&
@@ -899,6 +914,7 @@ export class RstestApi {
         );
         this.workers.delete(worker);
         runningWorkers.delete(worker);
+        testRunReporter.endActiveRun();
       },
     });
 

@@ -137,8 +137,12 @@ rs.mock('vscode', () => {
     },
     env: { shell: '/bin/sh' },
     FileCoverage: class {},
+    Location: class {},
     Position: class {},
     Range: class {},
+    TestMessage: class {
+      constructor(public message: string) {}
+    },
     Uri: {
       file: (fsPath: string) => ({
         fsPath,
@@ -1263,6 +1267,129 @@ describe('Rstest public API', () => {
       await expect.poll(() => worker.$close.mock.calls.length).toBe(1);
       expect(order).toEqual(['teardown', 'kill']);
     });
+
+    it('ends an active continuous rerun TestRun when cancelled mid-cycle without onTestRunEnd', async () => {
+      const api = createApi();
+      const testPath = '/workspace/interrupted.test.ts';
+      const failedItem = { label: 'fails first', children: new Map() };
+      const runningItem = { label: 'waits', children: new Map() };
+      const fileItem = {
+        label: 'interrupted.test.ts',
+        children: new Map([
+          [failedItem.label, failedItem],
+          [runningItem.label, runningItem],
+        ]),
+      };
+      (api.project as any).testFiles = new Map([
+        [`file://${testPath}`, { testItem: fileItem }],
+      ]);
+
+      let reporter!: TestRunReporter;
+      const worker = {
+        $close: rs.fn(),
+        closeWatcher: rs.fn(async () => {}),
+        runTest: rs.fn(async () => {
+          await reporter.onTestRunStart();
+          await reporter.onTestRunEnd();
+        }),
+      };
+      rs.spyOn(api, 'createChildProcess').mockImplementation(async (value) => {
+        reporter = value!;
+        return {
+          worker,
+          apiPath: '/rstest/api.js',
+          rstestPath: '/rstest/index.js',
+        } as any;
+      });
+
+      const rerun = {
+        started: rs.fn(),
+        passed: rs.fn(),
+        failed: rs.fn(),
+        skipped: rs.fn(),
+        end: rs.fn(),
+      };
+      const { run, token, cancel } = createRunContext();
+      await api.runTest({
+        run,
+        token,
+        continuous: true,
+        createTestRun: () => rerun as any,
+      });
+
+      // Second watch cycle reports a failure, starts the next case, and gets
+      // interrupted by cancellation (watcher.close skips onTestRunEnd).
+      await reporter.onTestRunStart();
+      await reporter.onTestCaseResult({
+        testId: 'case:1',
+        testPath,
+        name: failedItem.label,
+        parentNames: [],
+        project: 'default',
+        status: 'failed',
+        duration: 1,
+        errors: [{ message: 'failure before cancel' }],
+      } as any);
+      reporter.onTestCaseStart({
+        testId: 'case:2',
+        testPath,
+        name: runningItem.label,
+        parentNames: [],
+        project: 'default',
+      } as any);
+
+      cancel();
+
+      await expect.poll(() => rerun.end.mock.calls.length).toBe(1);
+      expect(worker.closeWatcher).toHaveBeenCalledTimes(1);
+      expect(worker.$close).toHaveBeenCalledTimes(1);
+      expect(rerun.failed).toHaveBeenCalledTimes(1);
+      expect(rerun.failed).toHaveBeenCalledWith(
+        failedItem,
+        [expect.objectContaining({ message: 'failure before cancel' })],
+        1,
+      );
+      expect(rerun.started).toHaveBeenCalledWith(runningItem);
+      expect(rerun.passed).not.toHaveBeenCalled();
+      expect(rerun.skipped).not.toHaveBeenCalled();
+    });
+
+    it('skips spawning a worker when the run token is already cancelled', async () => {
+      const api = createApi();
+      const spawnSpy = rs.spyOn(api, 'createChildProcess');
+      const { run, token, cancel } = createRunContext();
+      cancel();
+
+      await api.runTest({ run, token });
+
+      expect(spawnSpy).not.toHaveBeenCalled();
+    });
+
+    it('closes the worker without starting runTest if cancelled while spawning', async () => {
+      const api = createApi();
+      const spawnDeferred = Promise.withResolvers<any>();
+      rs.spyOn(api, 'createChildProcess').mockReturnValue(
+        spawnDeferred.promise,
+      );
+      const worker = {
+        $close: rs.fn(),
+        closeWatcher: rs.fn(async () => {}),
+        runTest: rs.fn(async () => {}),
+      };
+      const { run, token, cancel } = createRunContext();
+
+      const running = api.runTest({ run, token });
+      cancel();
+      spawnDeferred.resolve({
+        worker,
+        apiPath: '/rstest/api.js',
+        rstestPath: '/rstest/index.js',
+      });
+      await running;
+
+      expect(worker.$close).toHaveBeenCalledTimes(1);
+      expect(worker.runTest).not.toHaveBeenCalled();
+    });
   });
 
   describe('Rstest public disposal and debug startup', () => {
@@ -1316,6 +1443,99 @@ describe('Rstest public API', () => {
       expect(loggedWarnings).toContain(
         'Timed out waiting for the continuous test watcher to close; terminating the worker. Watcher teardown was skipped.',
       );
+    });
+
+    it('ends an active continuous rerun TestRun if the worker exits unexpectedly mid-cycle', async () => {
+      const api = createApi(root);
+      const rerun = { end: rs.fn() };
+      const { TestRunReporter } =
+        await import('../../../src/stacks/test/testRunReporter');
+      const reporter = new TestRunReporter(
+        {} as any,
+        undefined,
+        [],
+        false,
+        undefined,
+        () => rerun as any,
+      );
+      await api.createChildProcess(reporter);
+      await reporter.onTestRunStart();
+      await reporter.onTestRunEnd();
+      await reporter.onTestRunStart();
+
+      spawnedProcesses[0].emit('exit', 1, null);
+
+      expect(rerun.end).toHaveBeenCalledTimes(1);
+    });
+
+    it('force-kills a hung one-shot run after timeout while keeping reported failures and unfinished cases', async () => {
+      rs.useFakeTimers();
+      const api = createApi(root);
+      const testPath = '/workspace/hung.test.ts';
+      const failedItem = { label: 'fails first', children: new Map() };
+      const hungItem = { label: 'hangs', children: new Map() };
+      const fileItem = {
+        label: 'hung.test.ts',
+        children: new Map([
+          [failedItem.label, failedItem],
+          [hungItem.label, hungItem],
+        ]),
+      };
+      (api.project as any).testFiles = new Map([
+        [`file://${testPath}`, { testItem: fileItem }],
+      ]);
+
+      let reporter!: TestRunReporter;
+      const originalCreateChildProcess = api.createChildProcess.bind(api);
+      rs.spyOn(api, 'createChildProcess').mockImplementation(
+        async (value, ...rest) => {
+          reporter = value!;
+          return originalCreateChildProcess(value, ...rest);
+        },
+      );
+
+      const { run, token, cancel } = createRunContext();
+      run.started = rs.fn();
+      run.passed = rs.fn();
+      run.failed = rs.fn();
+      run.skipped = rs.fn();
+
+      const running = api.runTest({ run, token });
+      await expect.poll(() => spawnedProcesses.length).toBe(1);
+      spawnedProcesses[0].respondToClose = false;
+
+      await reporter.onTestCaseResult({
+        testId: 'case:1',
+        testPath,
+        name: failedItem.label,
+        parentNames: [],
+        project: 'default',
+        status: 'failed',
+        duration: 1,
+        errors: [{ message: 'failure before timeout' }],
+      } as any);
+      reporter.onTestCaseStart({
+        testId: 'case:2',
+        testPath,
+        name: hungItem.label,
+        parentNames: [],
+        project: 'default',
+      } as any);
+
+      cancel();
+      await rs.advanceTimersByTimeAsync(WATCHER_CLOSE_TIMEOUT_MS);
+      await running;
+
+      expect(spawnedProcesses[0].killSignals).toEqual(['SIGKILL']);
+      expect(run.failed).toHaveBeenCalledTimes(1);
+      expect(run.failed).toHaveBeenCalledWith(
+        failedItem,
+        [expect.objectContaining({ message: 'failure before timeout' })],
+        1,
+      );
+      expect(run.started).toHaveBeenCalledWith(hungItem);
+      expect(run.passed).not.toHaveBeenCalled();
+      expect(run.skipped).not.toHaveBeenCalled();
     });
 
     it('settles disposal while debug launch is still pending', async () => {
