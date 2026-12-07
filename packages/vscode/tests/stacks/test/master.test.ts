@@ -24,7 +24,7 @@ import {
   DEBUG_PIPE_ENV,
   DEBUG_PIPE_TOKEN_ENV,
 } from '../../../src/stacks/test/shared/socketRpc';
-import type { TestRunReporter } from '../../../src/stacks/test/testRunReporter';
+import { TestRunReporter } from '../../../src/stacks/test/testRunReporter';
 import type { WorkerInitOptions } from '../../../src/stacks/test/types';
 import { Worker } from '../../../src/stacks/test/worker';
 import type { StackState, StatusReporter } from '../../../src/types';
@@ -911,6 +911,49 @@ const createRunContext = () => {
   };
 };
 
+const setupTwoCaseFile = (
+  api: RstestApi,
+  testPath: string,
+  failedLabel: string,
+  runningLabel: string,
+) => {
+  const failedItem = { label: failedLabel, children: new Map() };
+  const runningItem = { label: runningLabel, children: new Map() };
+  const fileItem = {
+    label: path.basename(testPath),
+    children: new Map([
+      [failedItem.label, failedItem],
+      [runningItem.label, runningItem],
+    ]),
+  };
+  (api.project as any).testFiles = new Map([
+    [`file://${testPath}`, { testItem: fileItem }],
+  ]);
+  const reportFailureThenStart = async (
+    reporter: TestRunReporter,
+    errorMessage: string,
+  ) => {
+    await reporter.onTestCaseResult({
+      testId: 'case:1',
+      testPath,
+      name: failedLabel,
+      parentNames: [],
+      project: 'default',
+      status: 'failed',
+      duration: 1,
+      errors: [{ message: errorMessage }],
+    } as any);
+    reporter.onTestCaseStart({
+      testId: 'case:2',
+      testPath,
+      name: runningLabel,
+      parentNames: [],
+      project: 'default',
+    } as any);
+  };
+  return { failedItem, runningItem, reportFailureThenStart };
+};
+
 describe('Rstest public API', () => {
   beforeEach(async () => {
     spawnedProcesses.length = 0;
@@ -1270,19 +1313,13 @@ describe('Rstest public API', () => {
 
     it('ends an active continuous rerun TestRun when cancelled mid-cycle without onTestRunEnd', async () => {
       const api = createApi();
-      const testPath = '/workspace/interrupted.test.ts';
-      const failedItem = { label: 'fails first', children: new Map() };
-      const runningItem = { label: 'waits', children: new Map() };
-      const fileItem = {
-        label: 'interrupted.test.ts',
-        children: new Map([
-          [failedItem.label, failedItem],
-          [runningItem.label, runningItem],
-        ]),
-      };
-      (api.project as any).testFiles = new Map([
-        [`file://${testPath}`, { testItem: fileItem }],
-      ]);
+      const { failedItem, runningItem, reportFailureThenStart } =
+        setupTwoCaseFile(
+          api,
+          '/workspace/interrupted.test.ts',
+          'fails first',
+          'waits',
+        );
 
       let reporter!: TestRunReporter;
       const worker = {
@@ -1320,23 +1357,7 @@ describe('Rstest public API', () => {
       // Second watch cycle reports a failure, starts the next case, and gets
       // interrupted by cancellation (watcher.close skips onTestRunEnd).
       await reporter.onTestRunStart();
-      await reporter.onTestCaseResult({
-        testId: 'case:1',
-        testPath,
-        name: failedItem.label,
-        parentNames: [],
-        project: 'default',
-        status: 'failed',
-        duration: 1,
-        errors: [{ message: 'failure before cancel' }],
-      } as any);
-      reporter.onTestCaseStart({
-        testId: 'case:2',
-        testPath,
-        name: runningItem.label,
-        parentNames: [],
-        project: 'default',
-      } as any);
+      await reportFailureThenStart(reporter, 'failure before cancel');
 
       cancel();
 
@@ -1448,8 +1469,6 @@ describe('Rstest public API', () => {
     it('ends an active continuous rerun TestRun if the worker exits unexpectedly mid-cycle', async () => {
       const api = createApi(root);
       const rerun = { end: rs.fn() };
-      const { TestRunReporter } =
-        await import('../../../src/stacks/test/testRunReporter');
       const reporter = new TestRunReporter(
         {} as any,
         undefined,
@@ -1471,19 +1490,16 @@ describe('Rstest public API', () => {
     it('force-kills a hung one-shot run after timeout while keeping reported failures and unfinished cases', async () => {
       rs.useFakeTimers();
       const api = createApi(root);
-      const testPath = '/workspace/hung.test.ts';
-      const failedItem = { label: 'fails first', children: new Map() };
-      const hungItem = { label: 'hangs', children: new Map() };
-      const fileItem = {
-        label: 'hung.test.ts',
-        children: new Map([
-          [failedItem.label, failedItem],
-          [hungItem.label, hungItem],
-        ]),
-      };
-      (api.project as any).testFiles = new Map([
-        [`file://${testPath}`, { testItem: fileItem }],
-      ]);
+      const {
+        failedItem,
+        runningItem: hungItem,
+        reportFailureThenStart,
+      } = setupTwoCaseFile(
+        api,
+        '/workspace/hung.test.ts',
+        'fails first',
+        'hangs',
+      );
 
       let reporter!: TestRunReporter;
       const originalCreateChildProcess = api.createChildProcess.bind(api);
@@ -1504,23 +1520,7 @@ describe('Rstest public API', () => {
       await expect.poll(() => spawnedProcesses.length).toBe(1);
       spawnedProcesses[0].respondToClose = false;
 
-      await reporter.onTestCaseResult({
-        testId: 'case:1',
-        testPath,
-        name: failedItem.label,
-        parentNames: [],
-        project: 'default',
-        status: 'failed',
-        duration: 1,
-        errors: [{ message: 'failure before timeout' }],
-      } as any);
-      reporter.onTestCaseStart({
-        testId: 'case:2',
-        testPath,
-        name: hungItem.label,
-        parentNames: [],
-        project: 'default',
-      } as any);
+      await reportFailureThenStart(reporter, 'failure before timeout');
 
       cancel();
       await rs.advanceTimersByTimeAsync(WATCHER_CLOSE_TIMEOUT_MS);

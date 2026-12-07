@@ -42,12 +42,7 @@ rs.mock('vscode', () => {
         public range: unknown,
       ) {}
     },
-    Position: class {
-      constructor(
-        public line: number,
-        public character: number,
-      ) {}
-    },
+    Position: class {},
     Range: class {},
     TestMessage: class {
       location?: unknown;
@@ -250,8 +245,6 @@ describe('TestRunReporter interrupted runs', () => {
       reporter,
       firstRun,
       rerun,
-      createTestRun,
-      diagnostics,
       errorStore,
       failedCase,
       runningCase,
