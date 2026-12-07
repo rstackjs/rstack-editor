@@ -155,6 +155,8 @@ suite('rslint object-form plugins integration', function () {
     const doc = await vscode.workspace.openTextDocument(filePath);
     const editor = await vscode.window.showTextDocument(doc);
     const originalText = doc.getText();
+    const hasSecretToken = (diags: vscode.Diagnostic[]): boolean =>
+      diags.some((d) => diagnosticRuleIdIncludes(d, 'local/no-secret-token'));
     const replaceAll = async (text: string): Promise<void> => {
       const ok = await editor.edit((builder) =>
         builder.replace(
@@ -169,9 +171,7 @@ suite('rslint object-form plugins integration', function () {
     };
 
     try {
-      const initial = await waitForRslintDiagnostics(doc, (diags) =>
-        diags.some((d) => diagnosticRuleIdIncludes(d, 'local/no-secret-token')),
-      );
+      const initial = await waitForRslintDiagnostics(doc, hasSecretToken);
       assert.ok(
         initial.some(
           (d) =>
@@ -184,19 +184,11 @@ suite('rslint object-form plugins integration', function () {
       // Replace the SecretToken value with a plain string and add a native
       // `no-console` marker so we confirm re-lint completion without a sleep.
       await replaceAll("export const secret = 'safe';\nconsole.log(secret);\n");
-      const cleared = await waitForRslintDiagnostics(
+      await waitForRslintDiagnostics(
         doc,
         (diags) =>
           diags.some((d) => diagnosticRuleIdIncludes(d, 'no-console')) &&
-          !diags.some((d) =>
-            diagnosticRuleIdIncludes(d, 'local/no-secret-token'),
-          ),
-      );
-      assert.ok(
-        !cleared.some((d) =>
-          diagnosticRuleIdIncludes(d, 'local/no-secret-token'),
-        ),
-        `Expected local/no-secret-token to clear after edit. Got: ${messages(cleared)}`,
+          !hasSecretToken(diags),
       );
 
       // Superseding edits exercise cancellation and session retirement before
@@ -209,9 +201,7 @@ suite('rslint object-form plugins integration', function () {
         doc,
         (diags) =>
           !diags.some((d) => diagnosticRuleIdIncludes(d, 'no-console')) &&
-          diags.some((d) =>
-            diagnosticRuleIdIncludes(d, 'local/no-secret-token'),
-          ),
+          hasSecretToken(diags),
       );
       assert.ok(
         restored.some(
@@ -222,7 +212,6 @@ suite('rslint object-form plugins integration', function () {
         `Expected local/no-secret-token to return after edit. Got: ${messages(restored)}`,
       );
     } finally {
-      await replaceAll(originalText);
       await vscode.commands.executeCommand(
         'workbench.action.revertAndCloseActiveEditor',
       );
