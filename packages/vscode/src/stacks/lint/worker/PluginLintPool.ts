@@ -3,6 +3,7 @@ import type {
   EslintPluginLintRequest,
   EslintPluginLintResult,
   PluginLintHost,
+  TypeServiceHostTransport,
 } from '@rslint/core/eslint-plugin';
 import type { CancellationToken } from 'vscode-jsonrpc/node';
 import type { WorkerLogger } from './logger';
@@ -11,6 +12,12 @@ type PluginHostFactory = (
   configs: ConfigDescriptor[],
   onLog: (record: { level: string; source: string; text: string }) => void,
 ) => Promise<PluginLintHost>;
+
+function isRetirementOnlyRequest(request: EslintPluginLintRequest): boolean {
+  return (
+    request.files.length === 0 && (request.retiredTypeServices?.length ?? 0) > 0
+  );
+}
 
 const MAX_GRACE_GENERATIONS = 1;
 
@@ -184,6 +191,7 @@ export class PluginLintPool {
   async lint(
     request: EslintPluginLintRequest,
     token?: CancellationToken,
+    typeServiceTransport?: TypeServiceHostTransport,
   ): Promise<EslintPluginLintResult> {
     if (this.disposed) return { results: [] };
 
@@ -196,6 +204,7 @@ export class PluginLintPool {
       state = this.generations.get(request.generation);
     }
     if (request.generation && !state) {
+      if (isRetirementOnlyRequest(request)) return { results: [] };
       throw new Error(
         `unknown ESLint-plugin config generation: ${request.generation}`,
       );
@@ -203,7 +212,9 @@ export class PluginLintPool {
     if (!state) return { results: [] };
     const host = state.host;
     if (!host) {
-      if (token?.isCancellationRequested) return { results: [] };
+      if (token?.isCancellationRequested || isRetirementOnlyRequest(request)) {
+        return { results: [] };
+      }
       const generation = request.generation ?? this.activeGeneration;
       throw new Error(
         `LSP pluginLint requested for config generation ${JSON.stringify(generation)} without an activated plugin host`,
@@ -224,7 +235,7 @@ export class PluginLintPool {
         }
         signal = controller.signal;
       }
-      return await host.lint(request, signal);
+      return await host.lint(request, signal, undefined, typeServiceTransport);
     } finally {
       cancellationSubscription?.dispose();
       state.activeLints--;
