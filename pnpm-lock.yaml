@@ -12,14 +12,14 @@ importers:
         specifier: ^11.1.0
         version: 11.1.0
       rstack:
-        specifier: ^0.10.1
-        version: 0.10.1(jiti@2.7.0)(typescript@5.9.3)
+        specifier: ^0.10.2
+        version: 0.10.2(jiti@2.7.0)(typescript@5.9.3)
 
   packages/vscode:
     devDependencies:
       '@rsbuild/core':
-        specifier: ~2.3.9
-        version: 2.3.9
+        specifier: ~2.3.10
+        version: 2.3.10
       '@rslib/core':
         specifier: ^1.1.2
         version: 1.1.2(typescript@5.9.3)
@@ -514,37 +514,14 @@ packages:
   '@quansync/fs@1.0.0':
     resolution: {integrity: sha512-4TJ3DFtlf1L5LDMaM6CanJ/0lckGNtJcMjQ1NAV6zDmA0tEHKZtxNKin8EgPaVX1YzljbxckyT2tJrpQKAtngQ==}
 
-  '@rsbuild/core@2.3.8':
-    resolution: {integrity: sha512-kLTdIPTa1ZRXYFvT6Qeuu8uUACcVUjQvVHNTq/2LddMkcW826y7wV3gHhn689RnKSYZP4BXYgDQA8C/JXwDT2w==}
+  '@rsbuild/core@2.3.10':
+    resolution: {integrity: sha512-XNxlOagAU9yMszSZLmOOO1CSNbSEErg7Y4S8PxjE8OreJCjWb5PFfEc/xtpzULtM2ZqFShMLzQ5XsAD7BwIE2A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
       core-js: '>= 3.0.0'
     peerDependenciesMeta:
       core-js:
-        optional: true
-
-  '@rsbuild/core@2.3.9':
-    resolution: {integrity: sha512-lEgUWcZi7vGOKQZx+eqAM3Y5Cm6gAp7i80Bu6r73EoQgslH7cd6GGUnPwK5aPeYn7mjG0XKnZJ0pd6YEHQKIzw==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    hasBin: true
-    peerDependencies:
-      core-js: '>= 3.0.0'
-    peerDependenciesMeta:
-      core-js:
-        optional: true
-
-  '@rslib/core@1.1.1':
-    resolution: {integrity: sha512-tDizdOjBu5ktzS4/QVN0y4odz6ryp5Ihl+M2DoYpV/82Hhh0h6fkqVKT81qxuQvsXKavz9zeWSOb/VySEat1xg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    hasBin: true
-    peerDependencies:
-      '@microsoft/api-extractor': ^7
-      typescript: ^5 || ^6 || ^7 || ^7.1.0-0
-    peerDependenciesMeta:
-      '@microsoft/api-extractor':
-        optional: true
-      typescript:
         optional: true
 
   '@rslib/core@1.1.2':
@@ -613,19 +590,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rspack/binding-darwin-arm64@2.3.6':
-    resolution: {integrity: sha512-8IRUGkXoVQrSgSwhmnvSD/DLHzF1h2h+rC6I4UrojdJxHAzVi/mHcDAK8/SDB8dO96YUx+y0HdsoqK5SyrQs9w==}
-    cpu: [arm64]
-    os: [darwin]
-
   '@rspack/binding-darwin-arm64@2.3.7':
     resolution: {integrity: sha512-Xr9mO9ZYPOXXBvpBAxguJbtpCfdG28LOviejGN6ocyB4I8xDcxvaw84m9vY1I3LFqx+tT+CdmF5UQ0HBFDUyJg==}
     cpu: [arm64]
-    os: [darwin]
-
-  '@rspack/binding-darwin-x64@2.3.6':
-    resolution: {integrity: sha512-E4Zc0U1LB0HNgH/fqljFDunrKq4/Xp/IsaMuGg5Sqkv0yFKDLQ3hJRCem8qBrcEFYeFCDrwN37ydYot1fgAoPg==}
-    cpu: [x64]
     os: [darwin]
 
   '@rspack/binding-darwin-x64@2.3.7':
@@ -633,23 +600,11 @@ packages:
     cpu: [x64]
     os: [darwin]
 
-  '@rspack/binding-linux-arm64-gnu@2.3.6':
-    resolution: {integrity: sha512-vDy9qrdnvRco45nay7atfcVJpnVtOItpxOKxAcSOsxH/fYWcZ7ia5/UCsm4hioXN1KmHBGCFteIkNH1QhyxgGQ==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [glibc]
-
   '@rspack/binding-linux-arm64-gnu@2.3.7':
     resolution: {integrity: sha512-O77j/y+6OqWb6efrZPNsLkH/xXqH6vhLzj0reQWz2B0rXwrOOTD9/ssnnxpjsMkObRHOVV1+zeFt4bTu8d63jw==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
-
-  '@rspack/binding-linux-arm64-musl@2.3.6':
-    resolution: {integrity: sha512-ZrfqhfaiF02amSn/Azr20wXzS0M5FKYVhrc2mOBxaBubjcZWTc04QAThOqZy48HQQH0zo4lIpOzZC8kkNp49Dg==}
-    cpu: [arm64]
-    os: [linux]
-    libc: [musl]
 
   '@rspack/binding-linux-arm64-musl@2.3.7':
     resolution: {integrity: sha512-eOzdf7gws4HeY728CG/cZ3/1TApGPMJJqDAKVjFnJe9vumT3v1r8viZPSBJzlF9CCIdxJGLJUZzqGvAJkhOuFA==}
@@ -657,21 +612,9 @@ packages:
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-linux-ppc64-gnu@2.3.6':
-    resolution: {integrity: sha512-YnbZBGikzazhwlgSts55Kcym60VWL3koclxdJ1Gd0ymuwt+8c6cwADqNx4/emJTAB1ZQTwunaEM4RTXYXe6nRw==}
-    cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
   '@rspack/binding-linux-ppc64-gnu@2.3.7':
     resolution: {integrity: sha512-O7rWmhU45AegzRJX6R6y3V3tt2BxUx+465pZk3VAO4Rz+6+u9UfXFXFFuUPggi2lxXU6tmP/vZYr3BMEFkGlGQ==}
     cpu: [ppc64]
-    os: [linux]
-    libc: [glibc]
-
-  '@rspack/binding-linux-riscv64-gnu@2.3.6':
-    resolution: {integrity: sha512-7VPwjwU0IA9NpQpB/1dT825t6hPrzkv5pFPEpc1Gd4A6Ot2Y8TLaZBvj4ysiJfEbRpcq2AqLwb9ATO2cH99tPw==}
-    cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
@@ -681,33 +624,15 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-riscv64-musl@2.3.6':
-    resolution: {integrity: sha512-tjIFSjsPnPwFrCuCeaEyLC+IPzHWu7xixZyEk7f1hqpn2rXc6EEvI3IgPqv0/FKAQRkMLWT6j33IXSq8vjMZwA==}
-    cpu: [riscv64]
-    os: [linux]
-    libc: [musl]
-
   '@rspack/binding-linux-riscv64-musl@2.3.7':
     resolution: {integrity: sha512-imAdb2fymmdo028HPYBZ8Oea3x8uqmPVn7Qsv5DVxz+JaXfBDG6Q7AjVkYVAHnKS3Km4eG4SvJw2i4SVB+6/WQ==}
     cpu: [riscv64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-linux-s390x-gnu@2.3.6':
-    resolution: {integrity: sha512-2ftWvmABqb8UIqJf4M0hI/+qP8+sQlojnnSiu/Vhw3++BzY/e2EjQrdYgX3Vs36//ylZFWiQLFmGobIL+GvftQ==}
-    cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
   '@rspack/binding-linux-s390x-gnu@2.3.7':
     resolution: {integrity: sha512-nPCRRAfldULgZqMIcCoXUt5ZpEJ5mXSBotz2hUzlnOP8PRbaL/8L7w1uaC1MyeadC8OgKPy6TcKqqCPJFE1aPQ==}
     cpu: [s390x]
-    os: [linux]
-    libc: [glibc]
-
-  '@rspack/binding-linux-x64-gnu@2.3.6':
-    resolution: {integrity: sha512-yRC5YFn+upPZAN9Uy+F/+9mNWL+9MeSSDfqPWhp/qmuT/1QqhwU7aEhgLP8zMhEZ1oI+TF58uTTWE12n8t46Ng==}
-    cpu: [x64]
     os: [linux]
     libc: [glibc]
 
@@ -717,39 +642,19 @@ packages:
     os: [linux]
     libc: [glibc]
 
-  '@rspack/binding-linux-x64-musl@2.3.6':
-    resolution: {integrity: sha512-5T5N1QFxCVsz0ZCBvxh5fE2GnxiXCJeoQSLRIFn3NdWHRWlXwT0V17UTnWakeVbRw5x9DTJA2MKmpV+Kuwlp0w==}
-    cpu: [x64]
-    os: [linux]
-    libc: [musl]
-
   '@rspack/binding-linux-x64-musl@2.3.7':
     resolution: {integrity: sha512-jya34up8kTufU7zvZEZB8ouf8QcCXYpNJpBJcoKI/maNQ3lYI//hPL9tI1/XqA85CDbhCRF+Oq3namiIhAYKrw==}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rspack/binding-wasm32-wasi@2.3.6':
-    resolution: {integrity: sha512-mpCspU6YHVtbP2XR7kX015Ko6fxZ8pm3uSLWBhlQGNK5EWdm0A8VNuhVX5ggSxRywV0YsuQ9vBRQJLCXraa/qg==}
-    cpu: [wasm32]
-
   '@rspack/binding-wasm32-wasi@2.3.7':
     resolution: {integrity: sha512-7cnWrQqtl+qcYOJSx5Xkr9V0gKeuujFcTGlBbCxWen+KUD4Y3lAUY3aUxS7x1GT/kfsiptB/3ovF4e+pCFQHDw==}
     cpu: [wasm32]
 
-  '@rspack/binding-win32-arm64-msvc@2.3.6':
-    resolution: {integrity: sha512-StfLoBIS1yJbAdeiQOYNrgeqVwm2ddtHAKSEX4UbEFR769/WtUcU5awkUO2IQ87SjqifgZ8iIZQijj8cBRd+2g==}
-    cpu: [arm64]
-    os: [win32]
-
   '@rspack/binding-win32-arm64-msvc@2.3.7':
     resolution: {integrity: sha512-kCZtLUQ0SiAAsvrWMWbS6RQk6VED1iMFHGc5XkvVg7nX6o3Ww7NNjiEIJqyg4W7ucgXhtRMcmqDjk2q8xe6ImA==}
     cpu: [arm64]
-    os: [win32]
-
-  '@rspack/binding-win32-ia32-msvc@2.3.6':
-    resolution: {integrity: sha512-1YtFfqPnUhYZ7Ja2kaNOkjqaGDXjtuYXRSCK3ESm460dB8UHTOdrngjbITNijLN51ooAEJ/e2uLuCHPkZGp7ZQ==}
-    cpu: [ia32]
     os: [win32]
 
   '@rspack/binding-win32-ia32-msvc@2.3.7':
@@ -757,33 +662,13 @@ packages:
     cpu: [ia32]
     os: [win32]
 
-  '@rspack/binding-win32-x64-msvc@2.3.6':
-    resolution: {integrity: sha512-bYRnfmwzTrQiVBJ3Zj+Lpr7DIl0OJCefuGn0A92nfjmKWkShNiUnvfUKelNdm8fRozyfv7F8NrUJVWnaKdJy7w==}
-    cpu: [x64]
-    os: [win32]
-
   '@rspack/binding-win32-x64-msvc@2.3.7':
     resolution: {integrity: sha512-JFKxwuFAB4fwHUEw76tCtsqY5ZZDJaeN3viKQAvrYJSZ5jtVAW0Sq70VtOx1lzHVpkZQkp93vGIAdnn2cNHg8A==}
     cpu: [x64]
     os: [win32]
 
-  '@rspack/binding@2.3.6':
-    resolution: {integrity: sha512-pcchxwXZsDy+p0USEqNusOjAESGF52r8Jc5vZRuXQVdvfsxV9N42KTCzkUZhkOW+vWjLMyx4JsuiA7Lm2hKMDw==}
-
   '@rspack/binding@2.3.7':
     resolution: {integrity: sha512-lMHhmXZ56jQrnEw+Kp9HAJh10B93e+40faL+k6oVCzA8g1kqL/HpI1IzyAZBm8rXM3xXbVIlaDjafqmS9FB2vQ==}
-
-  '@rspack/core@2.3.6':
-    resolution: {integrity: sha512-R9LKYXj+MgnIJtQ291c/C5d5g8P49yvqx4GFoL3JbsYQ/IhwILT9nmsJ/LGB/FUMq2Suz2nlmOzP7i+9piT1xg==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    peerDependencies:
-      '@module-federation/runtime-tools': ^0.24.1 || ^2.0.0
-      '@swc/helpers': ^0.5.23
-    peerDependenciesMeta:
-      '@module-federation/runtime-tools':
-        optional: true
-      '@swc/helpers':
-        optional: true
 
   '@rspack/core@2.3.7':
     resolution: {integrity: sha512-x6t5d6jq3o3hlzwj9DDhogjxqAB63nygS/gAPtDsUN61JTHZHdkieDZQoCfTbxFwuKnfcLJb/oTqwY9P1bNUQQ==}
@@ -797,88 +682,88 @@ packages:
       '@swc/helpers':
         optional: true
 
-  '@rstackjs/cli-darwin-arm64@0.10.1':
-    resolution: {integrity: sha512-pHk5AOPuhoZbEr9Zw+elF8KfvtvMjhuqHMQkoulTYcTwUJ6YOQprqM73MkUX6jelOomxZqtUPtuSeow64guU9w==}
+  '@rstackjs/cli-darwin-arm64@0.10.2':
+    resolution: {integrity: sha512-5K0udFm0HcI3mNChhx4cPa02lTBVmtNA8Wd9NzW01yGi/nW7/u6OHbR+fSuiq8OnFK1M6NzvIoBifrWzY4ArTQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [darwin]
 
-  '@rstackjs/cli-darwin-x64@0.10.1':
-    resolution: {integrity: sha512-rLsRgEEwCiXY5N33ZHDWr/8pAuKQ0ieoeZXxWA57szx3zLsD2QlwMpglNhKZgXrK6XpL53xM68i8SSmUuP2qUw==}
+  '@rstackjs/cli-darwin-x64@0.10.2':
+    resolution: {integrity: sha512-ym96X/jGM9r775s0iKiTGbhsOxQNfvciwlv0pTjFXPnFJMYx843xZWveXgOT5IgMnXYPKShD6blNcMgFNUdLYw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [darwin]
 
-  '@rstackjs/cli-linux-arm64-gnu@0.10.1':
-    resolution: {integrity: sha512-9agwrVBoQFb53sdkoek6SBPQV3977eyZ/QbsO+NC13R6c59vXwnR1EYF7B90WoYomG39NYGhQQR/nDqo3ZCwKw==}
+  '@rstackjs/cli-linux-arm64-gnu@0.10.2':
+    resolution: {integrity: sha512-xRV1677Wn9w4CELHPkY1bdoM5RY4y7KkycC4CriqxyKyMbxCZan4DU0h9APhdcXtFijhioetIMzFwGjQVedv4A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
 
-  '@rstackjs/cli-linux-arm64-musl@0.10.1':
-    resolution: {integrity: sha512-3UcYAulc8SIX4EkmeO785YIH7MUpOQiaSSGlEdTUZR6IGI2Y4qdYfGLkoMkZkf8pLgzqS8fmjrObg3faqLIiTw==}
+  '@rstackjs/cli-linux-arm64-musl@0.10.2':
+    resolution: {integrity: sha512-xuAShqC+6ofXSHn22FLSbylTaxTrHPvzYM9RCuW1Qw/ji2gfaJ05rd/i4JlTQ+hmw45m2PRu+icGvDJPZSWaNQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [linux]
     libc: [musl]
 
-  '@rstackjs/cli-linux-ppc64-gnu@0.10.1':
-    resolution: {integrity: sha512-bYE+7Bs5UPoxNlOeVi+hcgWUy2/o5zX7QInkintKHJGjQYjsWL6OGW9vCdHufpodIbZzDpJFrNATXX/KWr+qLw==}
+  '@rstackjs/cli-linux-ppc64-gnu@0.10.2':
+    resolution: {integrity: sha512-7XESH2ci/mW8S0tMqcmLjomq2I7emIbKizGB6cPB9YM2hZCeD/talMZoBchNTeNAvRuErONPIKDvNGwFBeogOg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
 
-  '@rstackjs/cli-linux-riscv64-gnu@0.10.1':
-    resolution: {integrity: sha512-I5FRFcYc9C1haddJjTBD6Pp5sRAfrWt+cPF2JCrNQQqm46mBiRbpvURe1BMEYZ4Jv58oGWg4l4MRrPA/HgOCbw==}
+  '@rstackjs/cli-linux-riscv64-gnu@0.10.2':
+    resolution: {integrity: sha512-sDNS7CZOdw7gUzW/DSqaj8Ie6HGnCSqnjbwbuEsLuIccxxTqjnMULo2TZIs5pSfVQ0b675HGQe5Jm8t1pTxfPg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [riscv64]
     os: [linux]
     libc: [glibc]
 
-  '@rstackjs/cli-linux-riscv64-musl@0.10.1':
-    resolution: {integrity: sha512-dBkSNOAK6QiLyA00GKom8KORvW/nuUswLc3ZDe0/7FyRe5Hv7j83rOneumgQGaurVz4csIrRwxPPpwH3VySF/Q==}
+  '@rstackjs/cli-linux-riscv64-musl@0.10.2':
+    resolution: {integrity: sha512-GIfmZd0AaFO8KxQ7A1EUxgdRuv5WrBAlGmjkDDAbj5mJS7LY49NVTeUwX8PO3ak7aFucMwC9YoWHJWRuQNveTQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [riscv64]
     os: [linux]
     libc: [musl]
 
-  '@rstackjs/cli-linux-s390x-gnu@0.10.1':
-    resolution: {integrity: sha512-MRD0LskIu3ivFXyPgFUiIVDTy8ApehnZAsyCbIsYimb0WTtmxenucHEdDWalgmmxwdhL7TyaVNS07CMUAJ4MNA==}
+  '@rstackjs/cli-linux-s390x-gnu@0.10.2':
+    resolution: {integrity: sha512-GSrVfcMYKCy120hzkgqaGSnOyYkJN422+8vCCEllczd8qRCpIr4THI5VLXqde8qDAWWY3o2jEt29J2/zzPA0dg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [s390x]
     os: [linux]
     libc: [glibc]
 
-  '@rstackjs/cli-linux-x64-gnu@0.10.1':
-    resolution: {integrity: sha512-qfuJGZmVgYBFCFeZ0Yurn+AHHo+1agoKYTnqUeYSSBR1hGq/+hZ6qHCPFbo9uYxG8kE8bTT54cRge/4iJer7fQ==}
+  '@rstackjs/cli-linux-x64-gnu@0.10.2':
+    resolution: {integrity: sha512-JdnZlNPfcAMzQK0gXVNUtcmnhuVDTd13ISu3E40pyqLD6hDExaiNCSHGDgqH0mohm+MMY9Pqg62GjERmqXde2A==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
 
-  '@rstackjs/cli-linux-x64-musl@0.10.1':
-    resolution: {integrity: sha512-IxgH0obqizN3nW+2eU8/aYHYrYFW4zsmnFSACgChmPDsM/yAwxw6x6o9Xz4HpiK3rNLk174ovtLZ/d2wP05zhQ==}
+  '@rstackjs/cli-linux-x64-musl@0.10.2':
+    resolution: {integrity: sha512-c4BWXmFkO+j/7Sek7nX7IfhoCIZzq8zm2RNymwki16/wyoIvrG5sZjpr5MfUZT6/SWBndFghJy54MKkXnYCNbw==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [linux]
     libc: [musl]
 
-  '@rstackjs/cli-win32-arm64-msvc@0.10.1':
-    resolution: {integrity: sha512-xzVKNlOkC3cHf5moOchTC8BbA7ijOyQRVI9jRkImSTo5xilFCVQ8cKYnbZvodFyBxkcMPMGTs8ETkzSHe8mSXw==}
+  '@rstackjs/cli-win32-arm64-msvc@0.10.2':
+    resolution: {integrity: sha512-XXGiB8wUC4hi/ZNhg61CDLu3eHnbKlIkyyXGYvXZgM5AGn8Ij8ZRN1CHzOpR8KU9/JV6mgwP4KD6HvnZ0WkAqg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [arm64]
     os: [win32]
 
-  '@rstackjs/cli-win32-ia32-msvc@0.10.1':
-    resolution: {integrity: sha512-v9PIdEFJ0cCIhfron5BQZEGDgbygTjUeyC839L/R+mebSWTgWXyE8JuwPt4pUyBfK0DhCtTjz0XVOA6k7Bpz0w==}
+  '@rstackjs/cli-win32-ia32-msvc@0.10.2':
+    resolution: {integrity: sha512-Bpj6NSiP1I5/xWdeXk+fiyYSKP1Dzyllk9m40FjfFoZ3JVcCpf+xZkKHcYPN+rkk0nBntE6v30dNNgEVBfoy3w==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [ia32]
     os: [win32]
 
-  '@rstackjs/cli-win32-x64-msvc@0.10.1':
-    resolution: {integrity: sha512-s7GYF6RzxozGsnCMkayXgV7RhtQ3rMrPr2/DKC7A2FaD05ilrs5R6nx3G583mhi7VgzdszBbyd7ybVet1uNfXw==}
+  '@rstackjs/cli-win32-x64-msvc@0.10.2':
+    resolution: {integrity: sha512-V+FQTSoXQbNrvLKk5UGl2WDKQ5maCdh92jqBnmYusztSykSVuKOd5KdjDbGK4zB1wBIHjL3E7NeNFpbl5XO4XQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     cpu: [x64]
     os: [win32]
@@ -904,8 +789,8 @@ packages:
       jsdom:
         optional: true
 
-  '@rstest/core@1.0.0-beta.2':
-    resolution: {integrity: sha512-FVQ6NGf+ABnwfp3CMWMjE5sgyYQklODXl4sECaNOE6TTamloZ56BP29YKKRwEREET7Aol6c/RcgJMueMLU/7yQ==}
+  '@rstest/core@1.0.0-rc.0':
+    resolution: {integrity: sha512-QKL9RN3jBM08mHZ7DwbLg1GUsL/eJq/5OkWsR5O7vYJ5txOo+Q4obi4Etol8B4e4zoPSF22aH7dMW0waZ1iZ1Q==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -1121,9 +1006,6 @@ packages:
 
   '@swc-next/walker@0.10.1':
     resolution: {integrity: sha512-uAf/yNcL/QBjne2dheZTT9KlEM3VTzf8TXX3I0R7GrHscU8U7gwILxzPAvr/GwRoxb15jlTvpkoiEftTk83e4A==}
-
-  '@swc-next/walker@0.9.1':
-    resolution: {integrity: sha512-z1jvzuHbgRMnBY157XRv/gomcnpIQOOgG230zxAtrauftp/mzLBSjh04VvSHFWheJCe60SGAFQSQTA1oUG8Evw==}
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -2077,19 +1959,6 @@ packages:
     resolution: {integrity: sha512-9LkiTwjUh6rT555DtE9rTX+BKByPfrMzEAtnlEtdEwr3Nkffwiihqe2bWADg+OQRjt9gl6ICdmB/ZFDCGAtSow==}
     engines: {node: '>= 4'}
 
-  rsbuild-plugin-dts@1.1.1:
-    resolution: {integrity: sha512-wWi6lK0Ah7RiiXwNUg6JeD14m4xNtSIdlW3IDYJD9Dsr5gDg5c/bqlQLqp+TDZurRFPThOEQB6LbU5fbyJ3OXA==}
-    engines: {node: ^20.19.0 || >=22.12.0}
-    peerDependencies:
-      '@microsoft/api-extractor': ^7
-      '@rsbuild/core': ^2.0.0
-      typescript: ^5 || ^6 || ^7 || ^7.1.0-0
-    peerDependenciesMeta:
-      '@microsoft/api-extractor':
-        optional: true
-      typescript:
-        optional: true
-
   rsbuild-plugin-dts@1.1.2:
     resolution: {integrity: sha512-cSTszYVgk1YgvpVvAlVvK0z49OuGe0G3sD8vmBChMJ9GWcCYN5C/MPzZNVL7UxQ4NdcFkxbll69nseoy0JWcfg==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2103,8 +1972,8 @@ packages:
       typescript:
         optional: true
 
-  rstack@0.10.1:
-    resolution: {integrity: sha512-2W1bSddEmWYmnnywbjgirpq9Q7FSl0rq8gj3WesOsNf8gqtTSsQHRru7vN20p83QSdKt7g8UBRcJVrGTWZkr+g==}
+  rstack@0.10.2:
+    resolution: {integrity: sha512-64cuV3VPj1RejF8izqZ6k8dw/1bWmMcvvqRxlV1OTWWvJzlRcDpahwmTamITvQCq+dTFlFjzEQ2cjbi6dkcDag==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -2857,35 +2726,17 @@ snapshots:
     dependencies:
       quansync: 1.0.0
 
-  '@rsbuild/core@2.3.8':
-    dependencies:
-      '@rspack/core': 2.3.6(@swc/helpers@0.5.24)
-      '@swc/helpers': 0.5.24
-    transitivePeerDependencies:
-      - '@module-federation/runtime-tools'
-
-  '@rsbuild/core@2.3.9':
+  '@rsbuild/core@2.3.10':
     dependencies:
       '@rspack/core': 2.3.7(@swc/helpers@0.5.24)
       '@swc/helpers': 0.5.24
     transitivePeerDependencies:
       - '@module-federation/runtime-tools'
 
-  '@rslib/core@1.1.1(typescript@5.9.3)':
-    dependencies:
-      '@rsbuild/core': 2.3.9
-      rsbuild-plugin-dts: 1.1.1(@rsbuild/core@2.3.9)(typescript@5.9.3)
-    optionalDependencies:
-      typescript: 5.9.3
-    transitivePeerDependencies:
-      - '@module-federation/runtime-tools'
-      - '@swc-next/parser-binding-wasm'
-      - core-js
-
   '@rslib/core@1.1.2(typescript@5.9.3)':
     dependencies:
-      '@rsbuild/core': 2.3.9
-      rsbuild-plugin-dts: 1.1.2(@rsbuild/core@2.3.9)(typescript@5.9.3)
+      '@rsbuild/core': 2.3.10
+      rsbuild-plugin-dts: 1.1.2(@rsbuild/core@2.3.10)(typescript@5.9.3)
     optionalDependencies:
       typescript: 5.9.3
     transitivePeerDependencies:
@@ -2929,71 +2780,34 @@ snapshots:
   '@rslint/native-win32-x64-msvc@0.11.0':
     optional: true
 
-  '@rspack/binding-darwin-arm64@2.3.6':
-    optional: true
-
   '@rspack/binding-darwin-arm64@2.3.7':
-    optional: true
-
-  '@rspack/binding-darwin-x64@2.3.6':
     optional: true
 
   '@rspack/binding-darwin-x64@2.3.7':
     optional: true
 
-  '@rspack/binding-linux-arm64-gnu@2.3.6':
-    optional: true
-
   '@rspack/binding-linux-arm64-gnu@2.3.7':
-    optional: true
-
-  '@rspack/binding-linux-arm64-musl@2.3.6':
     optional: true
 
   '@rspack/binding-linux-arm64-musl@2.3.7':
     optional: true
 
-  '@rspack/binding-linux-ppc64-gnu@2.3.6':
-    optional: true
-
   '@rspack/binding-linux-ppc64-gnu@2.3.7':
-    optional: true
-
-  '@rspack/binding-linux-riscv64-gnu@2.3.6':
     optional: true
 
   '@rspack/binding-linux-riscv64-gnu@2.3.7':
     optional: true
 
-  '@rspack/binding-linux-riscv64-musl@2.3.6':
-    optional: true
-
   '@rspack/binding-linux-riscv64-musl@2.3.7':
-    optional: true
-
-  '@rspack/binding-linux-s390x-gnu@2.3.6':
     optional: true
 
   '@rspack/binding-linux-s390x-gnu@2.3.7':
     optional: true
 
-  '@rspack/binding-linux-x64-gnu@2.3.6':
-    optional: true
-
   '@rspack/binding-linux-x64-gnu@2.3.7':
     optional: true
 
-  '@rspack/binding-linux-x64-musl@2.3.6':
-    optional: true
-
   '@rspack/binding-linux-x64-musl@2.3.7':
-    optional: true
-
-  '@rspack/binding-wasm32-wasi@2.3.6':
-    dependencies:
-      '@emnapi/core': 2.0.0-beta.3
-      '@emnapi/runtime': 2.0.0-beta.3
-      '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)
     optional: true
 
   '@rspack/binding-wasm32-wasi@2.3.7':
@@ -3003,40 +2817,14 @@ snapshots:
       '@napi-rs/wasm-runtime': 1.2.7(@emnapi/core@2.0.0-beta.3)(@emnapi/runtime@2.0.0-beta.3)
     optional: true
 
-  '@rspack/binding-win32-arm64-msvc@2.3.6':
-    optional: true
-
   '@rspack/binding-win32-arm64-msvc@2.3.7':
-    optional: true
-
-  '@rspack/binding-win32-ia32-msvc@2.3.6':
     optional: true
 
   '@rspack/binding-win32-ia32-msvc@2.3.7':
     optional: true
 
-  '@rspack/binding-win32-x64-msvc@2.3.6':
-    optional: true
-
   '@rspack/binding-win32-x64-msvc@2.3.7':
     optional: true
-
-  '@rspack/binding@2.3.6':
-    optionalDependencies:
-      '@rspack/binding-darwin-arm64': 2.3.6
-      '@rspack/binding-darwin-x64': 2.3.6
-      '@rspack/binding-linux-arm64-gnu': 2.3.6
-      '@rspack/binding-linux-arm64-musl': 2.3.6
-      '@rspack/binding-linux-ppc64-gnu': 2.3.6
-      '@rspack/binding-linux-riscv64-gnu': 2.3.6
-      '@rspack/binding-linux-riscv64-musl': 2.3.6
-      '@rspack/binding-linux-s390x-gnu': 2.3.6
-      '@rspack/binding-linux-x64-gnu': 2.3.6
-      '@rspack/binding-linux-x64-musl': 2.3.6
-      '@rspack/binding-wasm32-wasi': 2.3.6
-      '@rspack/binding-win32-arm64-msvc': 2.3.6
-      '@rspack/binding-win32-ia32-msvc': 2.3.6
-      '@rspack/binding-win32-x64-msvc': 2.3.6
 
   '@rspack/binding@2.3.7':
     optionalDependencies:
@@ -3055,55 +2843,49 @@ snapshots:
       '@rspack/binding-win32-ia32-msvc': 2.3.7
       '@rspack/binding-win32-x64-msvc': 2.3.7
 
-  '@rspack/core@2.3.6(@swc/helpers@0.5.24)':
-    dependencies:
-      '@rspack/binding': 2.3.6
-    optionalDependencies:
-      '@swc/helpers': 0.5.24
-
   '@rspack/core@2.3.7(@swc/helpers@0.5.24)':
     dependencies:
       '@rspack/binding': 2.3.7
     optionalDependencies:
       '@swc/helpers': 0.5.24
 
-  '@rstackjs/cli-darwin-arm64@0.10.1':
+  '@rstackjs/cli-darwin-arm64@0.10.2':
     optional: true
 
-  '@rstackjs/cli-darwin-x64@0.10.1':
+  '@rstackjs/cli-darwin-x64@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-arm64-gnu@0.10.1':
+  '@rstackjs/cli-linux-arm64-gnu@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-arm64-musl@0.10.1':
+  '@rstackjs/cli-linux-arm64-musl@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-ppc64-gnu@0.10.1':
+  '@rstackjs/cli-linux-ppc64-gnu@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-riscv64-gnu@0.10.1':
+  '@rstackjs/cli-linux-riscv64-gnu@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-riscv64-musl@0.10.1':
+  '@rstackjs/cli-linux-riscv64-musl@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-s390x-gnu@0.10.1':
+  '@rstackjs/cli-linux-s390x-gnu@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-x64-gnu@0.10.1':
+  '@rstackjs/cli-linux-x64-gnu@0.10.2':
     optional: true
 
-  '@rstackjs/cli-linux-x64-musl@0.10.1':
+  '@rstackjs/cli-linux-x64-musl@0.10.2':
     optional: true
 
-  '@rstackjs/cli-win32-arm64-msvc@0.10.1':
+  '@rstackjs/cli-win32-arm64-msvc@0.10.2':
     optional: true
 
-  '@rstackjs/cli-win32-ia32-msvc@0.10.1':
+  '@rstackjs/cli-win32-ia32-msvc@0.10.2':
     optional: true
 
-  '@rstackjs/cli-win32-x64-msvc@0.10.1':
+  '@rstackjs/cli-win32-x64-msvc@0.10.2':
     optional: true
 
   '@rstackjs/load-config@1.0.2(jiti@2.7.0)':
@@ -3112,16 +2894,16 @@ snapshots:
 
   '@rstest/core@0.12.6':
     dependencies:
-      '@rsbuild/core': 2.3.9
+      '@rsbuild/core': 2.3.10
       '@types/chai': 5.2.3
       cjs-module-lexer: 2.3.0
     transitivePeerDependencies:
       - '@module-federation/runtime-tools'
       - core-js
 
-  '@rstest/core@1.0.0-beta.2':
+  '@rstest/core@1.0.0-rc.0':
     dependencies:
-      '@rsbuild/core': 2.3.9
+      '@rsbuild/core': 2.3.10
       '@types/chai': 5.2.3
       cjs-module-lexer: 2.3.0
     transitivePeerDependencies:
@@ -3279,8 +3061,6 @@ snapshots:
   '@swc-next/types@0.9.1': {}
 
   '@swc-next/walker@0.10.1': {}
-
-  '@swc-next/walker@0.9.1': {}
 
   '@swc/helpers@0.5.24': {}
 
@@ -4184,19 +3964,9 @@ snapshots:
 
   retry@0.12.0: {}
 
-  rsbuild-plugin-dts@1.1.1(@rsbuild/core@2.3.9)(typescript@5.9.3):
+  rsbuild-plugin-dts@1.1.2(@rsbuild/core@2.3.10)(typescript@5.9.3):
     dependencies:
-      '@rsbuild/core': 2.3.9
-      '@swc-next/parser': 0.9.1
-      '@swc-next/walker': 0.9.1
-    optionalDependencies:
-      typescript: 5.9.3
-    transitivePeerDependencies:
-      - '@swc-next/parser-binding-wasm'
-
-  rsbuild-plugin-dts@1.1.2(@rsbuild/core@2.3.9)(typescript@5.9.3):
-    dependencies:
-      '@rsbuild/core': 2.3.9
+      '@rsbuild/core': 2.3.10
       '@swc-next/parser': 0.10.1
       '@swc-next/walker': 0.10.1
     optionalDependencies:
@@ -4204,29 +3974,29 @@ snapshots:
     transitivePeerDependencies:
       - '@swc-next/parser-binding-wasm'
 
-  rstack@0.10.1(jiti@2.7.0)(typescript@5.9.3):
+  rstack@0.10.2(jiti@2.7.0)(typescript@5.9.3):
     dependencies:
-      '@rsbuild/core': 2.3.8
-      '@rslib/core': 1.1.1(typescript@5.9.3)
+      '@rsbuild/core': 2.3.10
+      '@rslib/core': 1.1.2(typescript@5.9.3)
       '@rslint/core': 0.11.0(jiti@2.7.0)
-      '@rstest/core': 1.0.0-beta.2
-      '@swc-next/parser': 0.9.1
+      '@rstest/core': 1.0.0-rc.0
+      '@swc-next/parser': 0.10.1
       prettier: 3.10.2
       tinypool: 2.2.0
     optionalDependencies:
-      '@rstackjs/cli-darwin-arm64': 0.10.1
-      '@rstackjs/cli-darwin-x64': 0.10.1
-      '@rstackjs/cli-linux-arm64-gnu': 0.10.1
-      '@rstackjs/cli-linux-arm64-musl': 0.10.1
-      '@rstackjs/cli-linux-ppc64-gnu': 0.10.1
-      '@rstackjs/cli-linux-riscv64-gnu': 0.10.1
-      '@rstackjs/cli-linux-riscv64-musl': 0.10.1
-      '@rstackjs/cli-linux-s390x-gnu': 0.10.1
-      '@rstackjs/cli-linux-x64-gnu': 0.10.1
-      '@rstackjs/cli-linux-x64-musl': 0.10.1
-      '@rstackjs/cli-win32-arm64-msvc': 0.10.1
-      '@rstackjs/cli-win32-ia32-msvc': 0.10.1
-      '@rstackjs/cli-win32-x64-msvc': 0.10.1
+      '@rstackjs/cli-darwin-arm64': 0.10.2
+      '@rstackjs/cli-darwin-x64': 0.10.2
+      '@rstackjs/cli-linux-arm64-gnu': 0.10.2
+      '@rstackjs/cli-linux-arm64-musl': 0.10.2
+      '@rstackjs/cli-linux-ppc64-gnu': 0.10.2
+      '@rstackjs/cli-linux-riscv64-gnu': 0.10.2
+      '@rstackjs/cli-linux-riscv64-musl': 0.10.2
+      '@rstackjs/cli-linux-s390x-gnu': 0.10.2
+      '@rstackjs/cli-linux-x64-gnu': 0.10.2
+      '@rstackjs/cli-linux-x64-musl': 0.10.2
+      '@rstackjs/cli-win32-arm64-msvc': 0.10.2
+      '@rstackjs/cli-win32-ia32-msvc': 0.10.2
+      '@rstackjs/cli-win32-x64-msvc': 0.10.2
     transitivePeerDependencies:
       - '@microsoft/api-extractor'
       - '@module-federation/runtime-tools'
