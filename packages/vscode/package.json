@@ -433,7 +433,7 @@
   "devDependencies": {
     "@rsbuild/core": "~2.3.10",
     "@rslib/core": "^1.1.2",
-    "@rslint/core": "^0.11.0",
+    "@rslint/core": "^0.11.1",
     "@rstackjs/load-config": "^1.0.2",
     "@rstest/core": "^0.12.6",
     "@swc-next/parser": "^0.9.1",
