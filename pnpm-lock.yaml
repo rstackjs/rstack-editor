@@ -21,8 +21,8 @@ importers:
         specifier: ~2.3.10
         version: 2.3.10
       '@rslib/core':
-        specifier: ^1.1.2
-        version: 1.1.2(typescript@5.9.3)
+        specifier: ^1.1.3
+        version: 1.1.3(typescript@5.9.3)
       '@rslint/core':
         specifier: ^0.11.1
         version: 0.11.1(jiti@2.7.0)
@@ -537,6 +537,19 @@ packages:
       typescript:
         optional: true
 
+  '@rslib/core@1.1.3':
+    resolution: {integrity: sha512-hwfYi7iHBVvBPBoKzXW1ubfIvg6z5qdU/45MfwIRKQysdkO0HbFKwGLGLxsOKQ/D+G01OOefnt24dTDDEcxc5Q==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    hasBin: true
+    peerDependencies:
+      '@microsoft/api-extractor': ^7
+      typescript: ^5 || ^6 || ^7 || ^7.1.0-0
+    peerDependenciesMeta:
+      '@microsoft/api-extractor':
+        optional: true
+      typescript:
+        optional: true
+
   '@rslint/core@0.11.0':
     resolution: {integrity: sha512-FiNV7gZ7XbrYCbb9l+n8ob/6QCKL7XWfl7Gv0Lp1yTk0kDNigorSB1ujEf14mFUw4AVWCcqZk04OimbpN2DeoQ==}
     hasBin: true
@@ -884,6 +897,11 @@ packages:
     cpu: [arm64]
     os: [darwin]
 
+  '@swc-next/parser-binding-darwin-arm64@0.11.0':
+    resolution: {integrity: sha512-XyALqQW/iPWWDW3+kJFkQ2f6c6Sf551frazFWgPNywxwUoUXQb+WzjXj5ckL9DWmykd1Y0gR0AC5dCcdB3V3Sw==}
+    cpu: [arm64]
+    os: [darwin]
+
   '@swc-next/parser-binding-darwin-arm64@0.9.1':
     resolution: {integrity: sha512-y50NPHrTm7IbudlM3OJgMg1WbVv01MN95UxFkASbwe6V3XYyrjBODJ5ho1Ve2JqqoHQ8V7xC3bkxNCesjLZwrA==}
     cpu: [arm64]
@@ -891,6 +909,11 @@ packages:
 
   '@swc-next/parser-binding-darwin-x64@0.10.1':
     resolution: {integrity: sha512-snXg/YQHwlqTeerjfbXg+Y/RqGxlj07NdyDe019fIIcQUIO8WcAbWRirdd9I9Pq1PYRk/hGAGsIH126tMeWW/g==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@swc-next/parser-binding-darwin-x64@0.11.0':
+    resolution: {integrity: sha512-CvSt+rM9wx8Nuuwevrdz+Juw01aaUy2oQdFUE24FQQoUc8tCvP4qvpGyguuGbXf62m2IStjfn6Yt7HSvYgxkHw==}
     cpu: [x64]
     os: [darwin]
 
@@ -904,6 +927,11 @@ packages:
     cpu: [arm]
     os: [linux]
 
+  '@swc-next/parser-binding-linux-arm-gnueabihf@0.11.0':
+    resolution: {integrity: sha512-j1abcAgMbuTSIpiSvYrBzw23GPDAG617vEH2RPTYQLodYtDwI9phKqBAYsAkPpFcblpp4K6fesbthSRM8WCVlA==}
+    cpu: [arm]
+    os: [linux]
+
   '@swc-next/parser-binding-linux-arm-gnueabihf@0.9.1':
     resolution: {integrity: sha512-JzRFbmnoyZQ+EY66UK+B4X7AmxuQq4My6DX+R3LjoxyBlmkz8dPljP82w1CqcQeU+FE8K/kTl6Y4y/JETm/LnQ==}
     cpu: [arm]
@@ -911,6 +939,12 @@ packages:
 
   '@swc-next/parser-binding-linux-arm64-gnu@0.10.1':
     resolution: {integrity: sha512-6RrewiP3pgjWWaVOQc0ISzBZTwlzheamP+Gtnep1h8OYMjvchnv9qCO/g4k7N/bF12aWTleOD9NRSpDz2hZ3/g==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@swc-next/parser-binding-linux-arm64-gnu@0.11.0':
+    resolution: {integrity: sha512-6XCIgRSfGLXH/krb0KPGvH3YVFoLiAlEo07LGp81hYzw6hAR2/uohlyamTYIGnso1xVe8UV7c+0GJaBzIVULuw==}
     cpu: [arm64]
     os: [linux]
     libc: [glibc]
@@ -927,6 +961,12 @@ packages:
     os: [linux]
     libc: [musl]
 
+  '@swc-next/parser-binding-linux-arm64-musl@0.11.0':
+    resolution: {integrity: sha512-BaSk2F+RVJlNOil3YR6mI+6ftIvS/hgjRoqnYkD1iJcU1yw3wj3aLSZaPg5GzdI3UbSvPL7sj6gkO5XX4xzFYw==}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
   '@swc-next/parser-binding-linux-arm64-musl@0.9.1':
     resolution: {integrity: sha512-sdlJJuddrZs9pt5ZTFySOOfHHpOTY39demzLrkU59v2zetG7b9cB+E/bOLyDD8nK/V2SHMl/E4cBf19ESGXzNg==}
     cpu: [arm64]
@@ -935,6 +975,12 @@ packages:
 
   '@swc-next/parser-binding-linux-ppc64-gnu@0.10.1':
     resolution: {integrity: sha512-TGfE80YXASMAiaXVt6ZlK31et5XWH3IlrsRvK1SyRCK/iLgGfC2lsiP1JdVbP50w+Ii/GsSysSttQgVN3vHCzA==}
+    cpu: [ppc64]
+    os: [linux]
+    libc: [glibc]
+
+  '@swc-next/parser-binding-linux-ppc64-gnu@0.11.0':
+    resolution: {integrity: sha512-OAvi5hzVPv7w6KLIu0UVzRrE+xyvzJfsoZuZJWjN6ES4WFa/UiXry0BnxiqnHXZwWkJYkWIcPCEH1oFqP3XBYQ==}
     cpu: [ppc64]
     os: [linux]
     libc: [glibc]
@@ -951,6 +997,12 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@swc-next/parser-binding-linux-riscv64-gnu@0.11.0':
+    resolution: {integrity: sha512-SoVCDiiNADEXOZTwglhwzLnqnUM6viZ34f6KfHv3I6P5dTXRwJI8hifcvrYw+NHcDwVlChQSsl2fSt6HwEWqQA==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
   '@swc-next/parser-binding-linux-riscv64-gnu@0.9.1':
     resolution: {integrity: sha512-JR5NyMlHynXvfniQGZPRny4feLAXg1qvykFmd5Ti332FsFKkrB0Qve9aUN5M/ssxddloiYtln/2KschMBh6w8Q==}
     cpu: [riscv64]
@@ -959,6 +1011,12 @@ packages:
 
   '@swc-next/parser-binding-linux-riscv64-musl@0.10.1':
     resolution: {integrity: sha512-7ycFxlcugiTk98xU5UkVF3qY8Xv4Hhmm0uTRIvthDRbzt0e6veUd5CMn9tdszQUKZDMxKECX99hvKXrrqY6iWQ==}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [musl]
+
+  '@swc-next/parser-binding-linux-riscv64-musl@0.11.0':
+    resolution: {integrity: sha512-GtrjqTloRnEXNHKkGwOSnUxHFt2qSo9ogH5YZVz3MiaOz8kn9YTdDZq0mg7IXjzLy9cZtlPrr1sLycZqMv7Dbg==}
     cpu: [riscv64]
     os: [linux]
     libc: [musl]
@@ -975,6 +1033,12 @@ packages:
     os: [linux]
     libc: [glibc]
 
+  '@swc-next/parser-binding-linux-s390x-gnu@0.11.0':
+    resolution: {integrity: sha512-BHswv3H0N5bfAABpJIDs3SLeOc0kxFNybNhD/uzofQKKlHGUccdjA10aLnsjlAWBisnRHamKhMegSycmTBVx1w==}
+    cpu: [s390x]
+    os: [linux]
+    libc: [glibc]
+
   '@swc-next/parser-binding-linux-s390x-gnu@0.9.1':
     resolution: {integrity: sha512-eHcWZWAB0lwpYXspk6t5GUM6mGEuaH0zmJgJoWndz5gYDzFmg97ti6YTPdKU2DZfQYkv+gFOFepVscHyHiKl/w==}
     cpu: [s390x]
@@ -983,6 +1047,12 @@ packages:
 
   '@swc-next/parser-binding-linux-x64-gnu@0.10.1':
     resolution: {integrity: sha512-r5jIqQPWGlYQwg6sIYbtHjRJwxrBmvRk5o+bb4J4XWjmDqcfZBc8S961/bs/TyQURtdeqixQR8dqnRBqTA5tcA==}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@swc-next/parser-binding-linux-x64-gnu@0.11.0':
+    resolution: {integrity: sha512-qraM7+7Z5twrpQPtvVGPmezwHw2JawHawWN9NzWvp5TDIjer8Nk6iqE3dElWHihidUjrbhE0zd0pBnX/B57lXA==}
     cpu: [x64]
     os: [linux]
     libc: [glibc]
@@ -999,6 +1069,12 @@ packages:
     os: [linux]
     libc: [musl]
 
+  '@swc-next/parser-binding-linux-x64-musl@0.11.0':
+    resolution: {integrity: sha512-0A24h7/onrx5/EumHkLd/ystq8oTXgP8PbhZCLf41k8H26SyLDV3zCvRRkHzDire0fpRIi3v/OH41kAmQGtgxw==}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
   '@swc-next/parser-binding-linux-x64-musl@0.9.1':
     resolution: {integrity: sha512-nMt1aEr/oetuMgYPVEvq2I0gMSO2hNudH083KPR3EQkHyRJs//lmX49XgGFdumRLLdArhHapedxjtxfAzBmYJQ==}
     cpu: [x64]
@@ -1007,6 +1083,11 @@ packages:
 
   '@swc-next/parser-binding-win32-arm64-msvc@0.10.1':
     resolution: {integrity: sha512-lbdgrSbuJA9r8LPn6e5qFxERUxJD/k3oiubmZe4yfbzB5Vj1I4D19LQkB3ImMVQO3Mr9RHp4WFlXIz1uVdAWmA==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@swc-next/parser-binding-win32-arm64-msvc@0.11.0':
+    resolution: {integrity: sha512-PpbIc3QPcrwSMiWGrOM+bFPr9YzpxGR9SbD6ABtIvTgUeFH0ZlE0aIEVQ8h1RD5ynCAyojY1OIPb/DPRn5w8rQ==}
     cpu: [arm64]
     os: [win32]
 
@@ -1020,6 +1101,11 @@ packages:
     cpu: [ia32]
     os: [win32]
 
+  '@swc-next/parser-binding-win32-ia32-msvc@0.11.0':
+    resolution: {integrity: sha512-0eLyNQa/Jev/tWz3zH0S5drjV7dOSgfXsd1MJYz3lyB1l+vJLqDR6OG7RZX6gh3T+CEcRIBhTwY4fe9ntRvD8Q==}
+    cpu: [ia32]
+    os: [win32]
+
   '@swc-next/parser-binding-win32-ia32-msvc@0.9.1':
     resolution: {integrity: sha512-lLZAECu6lFLGTLoi3gbh4T4ESqu2qGcbAHM7ov7j5gNYgWbxkAF5drQhG04KdmjoBZV0PwBmt9q/SCcHLvJEVg==}
     cpu: [ia32]
@@ -1027,6 +1113,11 @@ packages:
 
   '@swc-next/parser-binding-win32-x64-msvc@0.10.1':
     resolution: {integrity: sha512-rgHABjjDpxATjGSlzemozTPhh/njjdeKK1Uwx5T6nLcdAEPmf/DDa7HTGPGB+LwqvrRxGa2qRT5h63rZ3nuejg==}
+    cpu: [x64]
+    os: [win32]
+
+  '@swc-next/parser-binding-win32-x64-msvc@0.11.0':
+    resolution: {integrity: sha512-vOqhaRSUpxQf28827cEM8h9xJO6fucQDkStDfv/uP2hz+3W0EDUvlzhuKgoSeh6xjQxXxNBqtXimwaWLmz1gjw==}
     cpu: [x64]
     os: [win32]
 
@@ -1043,6 +1134,14 @@ packages:
       '@swc-next/parser-binding-wasm':
         optional: true
 
+  '@swc-next/parser@0.11.0':
+    resolution: {integrity: sha512-oFs41QezarO6kguJlbEV46KyhjYF/sozguFA2hBA+O7X1itQ4CT5uDPsLRE+bNOW098h75SUrHajaljuMhh2NA==}
+    peerDependencies:
+      '@swc-next/parser-wasm': 0.11.0
+    peerDependenciesMeta:
+      '@swc-next/parser-wasm':
+        optional: true
+
   '@swc-next/parser@0.9.1':
     resolution: {integrity: sha512-ijYn2atWK6SIvcYIZyAEVVrEVIOkxdOomOgv8k8B3gAF3YL2zO2/gc0FXBWCIX/ClF9/jW9SZ/imWmrKLUpwIA==}
     peerDependencies:
@@ -1054,11 +1153,17 @@ packages:
   '@swc-next/types@0.10.1':
     resolution: {integrity: sha512-CfmAr3x2ivlSszuiIL4l1OU7FKqXes6nx0bz/7Um8PhKQgPTNTnKVCvr1Vvysz4QtKTHSJSEdAVu/lJcdiGVwQ==}
 
+  '@swc-next/types@0.11.0':
+    resolution: {integrity: sha512-d8CX3JUStY7bRnWiMWnfthgmVrTTGsSGPEC4MIUJoRvggugkOaaiNmvRVt6cF6Obp1qgWDtw9YbHM3r05h10pg==}
+
   '@swc-next/types@0.9.1':
     resolution: {integrity: sha512-+JunsL9Yhy+ZhE/VfeIi5zsVjJ5yi8JtXZzs5MHTfPeSZnRFj4yvurCfgYZoL+1f8K9xwSRU2rSLnPPLFnwbcQ==}
 
   '@swc-next/walker@0.10.1':
     resolution: {integrity: sha512-uAf/yNcL/QBjne2dheZTT9KlEM3VTzf8TXX3I0R7GrHscU8U7gwILxzPAvr/GwRoxb15jlTvpkoiEftTk83e4A==}
+
+  '@swc-next/walker@0.11.0':
+    resolution: {integrity: sha512-NnB/6nrHRG10F2yJBAyfeg4+tQBJ3b8SAL3BG5Jp9vbTtAGm2E9NTZg+OFdEgTkO67IAuNsK0JuhJwfB0q1wkA==}
 
   '@swc/helpers@0.5.24':
     resolution: {integrity: sha512-6tcXo4kA8HgGO7AVmawB57RYi/piBPYVHVcO6dXjX+SZw8GoHmi262sp4v2Ha2kNP9Cx84qei27yT+fjS1lxgg==}
@@ -2025,6 +2130,19 @@ packages:
       typescript:
         optional: true
 
+  rsbuild-plugin-dts@1.1.3:
+    resolution: {integrity: sha512-vQhKcUSomm5K2xQ55vZb7vgSelpo5Ex5j9rUZSiOqQPNrpRTBQfhn2i7+nYYWFHAzaBkcYrddraVEfUR2fW7iw==}
+    engines: {node: ^20.19.0 || >=22.12.0}
+    peerDependencies:
+      '@microsoft/api-extractor': ^7
+      '@rsbuild/core': ^2.0.0
+      typescript: ^5 || ^6 || ^7 || ^7.1.0-0
+    peerDependenciesMeta:
+      '@microsoft/api-extractor':
+        optional: true
+      typescript:
+        optional: true
+
   rstack@0.10.2:
     resolution: {integrity: sha512-64cuV3VPj1RejF8izqZ6k8dw/1bWmMcvvqRxlV1OTWWvJzlRcDpahwmTamITvQCq+dTFlFjzEQ2cjbi6dkcDag==}
     engines: {node: ^20.19.0 || >=22.12.0}
@@ -2797,6 +2915,17 @@ snapshots:
       - '@swc-next/parser-binding-wasm'
       - core-js
 
+  '@rslib/core@1.1.3(typescript@5.9.3)':
+    dependencies:
+      '@rsbuild/core': 2.3.10
+      rsbuild-plugin-dts: 1.1.3(@rsbuild/core@2.3.10)(typescript@5.9.3)
+    optionalDependencies:
+      typescript: 5.9.3
+    transitivePeerDependencies:
+      - '@module-federation/runtime-tools'
+      - '@swc-next/parser-wasm'
+      - core-js
+
   '@rslint/core@0.11.0(jiti@2.7.0)':
     optionalDependencies:
       '@rslint/native-darwin-arm64': 0.11.0
@@ -3026,10 +3155,16 @@ snapshots:
   '@swc-next/parser-binding-darwin-arm64@0.10.1':
     optional: true
 
+  '@swc-next/parser-binding-darwin-arm64@0.11.0':
+    optional: true
+
   '@swc-next/parser-binding-darwin-arm64@0.9.1':
     optional: true
 
   '@swc-next/parser-binding-darwin-x64@0.10.1':
+    optional: true
+
+  '@swc-next/parser-binding-darwin-x64@0.11.0':
     optional: true
 
   '@swc-next/parser-binding-darwin-x64@0.9.1':
@@ -3038,10 +3173,16 @@ snapshots:
   '@swc-next/parser-binding-linux-arm-gnueabihf@0.10.1':
     optional: true
 
+  '@swc-next/parser-binding-linux-arm-gnueabihf@0.11.0':
+    optional: true
+
   '@swc-next/parser-binding-linux-arm-gnueabihf@0.9.1':
     optional: true
 
   '@swc-next/parser-binding-linux-arm64-gnu@0.10.1':
+    optional: true
+
+  '@swc-next/parser-binding-linux-arm64-gnu@0.11.0':
     optional: true
 
   '@swc-next/parser-binding-linux-arm64-gnu@0.9.1':
@@ -3050,10 +3191,16 @@ snapshots:
   '@swc-next/parser-binding-linux-arm64-musl@0.10.1':
     optional: true
 
+  '@swc-next/parser-binding-linux-arm64-musl@0.11.0':
+    optional: true
+
   '@swc-next/parser-binding-linux-arm64-musl@0.9.1':
     optional: true
 
   '@swc-next/parser-binding-linux-ppc64-gnu@0.10.1':
+    optional: true
+
+  '@swc-next/parser-binding-linux-ppc64-gnu@0.11.0':
     optional: true
 
   '@swc-next/parser-binding-linux-ppc64-gnu@0.9.1':
@@ -3062,10 +3209,16 @@ snapshots:
   '@swc-next/parser-binding-linux-riscv64-gnu@0.10.1':
     optional: true
 
+  '@swc-next/parser-binding-linux-riscv64-gnu@0.11.0':
+    optional: true
+
   '@swc-next/parser-binding-linux-riscv64-gnu@0.9.1':
     optional: true
 
   '@swc-next/parser-binding-linux-riscv64-musl@0.10.1':
+    optional: true
+
+  '@swc-next/parser-binding-linux-riscv64-musl@0.11.0':
     optional: true
 
   '@swc-next/parser-binding-linux-riscv64-musl@0.9.1':
@@ -3074,10 +3227,16 @@ snapshots:
   '@swc-next/parser-binding-linux-s390x-gnu@0.10.1':
     optional: true
 
+  '@swc-next/parser-binding-linux-s390x-gnu@0.11.0':
+    optional: true
+
   '@swc-next/parser-binding-linux-s390x-gnu@0.9.1':
     optional: true
 
   '@swc-next/parser-binding-linux-x64-gnu@0.10.1':
+    optional: true
+
+  '@swc-next/parser-binding-linux-x64-gnu@0.11.0':
     optional: true
 
   '@swc-next/parser-binding-linux-x64-gnu@0.9.1':
@@ -3086,10 +3245,16 @@ snapshots:
   '@swc-next/parser-binding-linux-x64-musl@0.10.1':
     optional: true
 
+  '@swc-next/parser-binding-linux-x64-musl@0.11.0':
+    optional: true
+
   '@swc-next/parser-binding-linux-x64-musl@0.9.1':
     optional: true
 
   '@swc-next/parser-binding-win32-arm64-msvc@0.10.1':
+    optional: true
+
+  '@swc-next/parser-binding-win32-arm64-msvc@0.11.0':
     optional: true
 
   '@swc-next/parser-binding-win32-arm64-msvc@0.9.1':
@@ -3098,10 +3263,16 @@ snapshots:
   '@swc-next/parser-binding-win32-ia32-msvc@0.10.1':
     optional: true
 
+  '@swc-next/parser-binding-win32-ia32-msvc@0.11.0':
+    optional: true
+
   '@swc-next/parser-binding-win32-ia32-msvc@0.9.1':
     optional: true
 
   '@swc-next/parser-binding-win32-x64-msvc@0.10.1':
+    optional: true
+
+  '@swc-next/parser-binding-win32-x64-msvc@0.11.0':
     optional: true
 
   '@swc-next/parser-binding-win32-x64-msvc@0.9.1':
@@ -3126,6 +3297,25 @@ snapshots:
       '@swc-next/parser-binding-win32-ia32-msvc': 0.10.1
       '@swc-next/parser-binding-win32-x64-msvc': 0.10.1
 
+  '@swc-next/parser@0.11.0':
+    dependencies:
+      '@swc-next/types': 0.11.0
+    optionalDependencies:
+      '@swc-next/parser-binding-darwin-arm64': 0.11.0
+      '@swc-next/parser-binding-darwin-x64': 0.11.0
+      '@swc-next/parser-binding-linux-arm-gnueabihf': 0.11.0
+      '@swc-next/parser-binding-linux-arm64-gnu': 0.11.0
+      '@swc-next/parser-binding-linux-arm64-musl': 0.11.0
+      '@swc-next/parser-binding-linux-ppc64-gnu': 0.11.0
+      '@swc-next/parser-binding-linux-riscv64-gnu': 0.11.0
+      '@swc-next/parser-binding-linux-riscv64-musl': 0.11.0
+      '@swc-next/parser-binding-linux-s390x-gnu': 0.11.0
+      '@swc-next/parser-binding-linux-x64-gnu': 0.11.0
+      '@swc-next/parser-binding-linux-x64-musl': 0.11.0
+      '@swc-next/parser-binding-win32-arm64-msvc': 0.11.0
+      '@swc-next/parser-binding-win32-ia32-msvc': 0.11.0
+      '@swc-next/parser-binding-win32-x64-msvc': 0.11.0
+
   '@swc-next/parser@0.9.1':
     dependencies:
       '@swc-next/types': 0.9.1
@@ -3147,9 +3337,13 @@ snapshots:
 
   '@swc-next/types@0.10.1': {}
 
+  '@swc-next/types@0.11.0': {}
+
   '@swc-next/types@0.9.1': {}
 
   '@swc-next/walker@0.10.1': {}
+
+  '@swc-next/walker@0.11.0': {}
 
   '@swc/helpers@0.5.24': {}
 
@@ -4062,6 +4256,16 @@ snapshots:
       typescript: 5.9.3
     transitivePeerDependencies:
       - '@swc-next/parser-binding-wasm'
+
+  rsbuild-plugin-dts@1.1.3(@rsbuild/core@2.3.10)(typescript@5.9.3):
+    dependencies:
+      '@rsbuild/core': 2.3.10
+      '@swc-next/parser': 0.11.0
+      '@swc-next/walker': 0.11.0
+    optionalDependencies:
+      typescript: 5.9.3
+    transitivePeerDependencies:
+      - '@swc-next/parser-wasm'
 
   rstack@0.10.2(jiti@2.7.0)(typescript@5.9.3):
     dependencies:
