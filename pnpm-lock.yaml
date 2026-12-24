@@ -30,8 +30,8 @@ importers:
         specifier: ^1.0.2
         version: 1.0.2(jiti@2.7.0)
       '@rstest/core':
-        specifier: ^0.12.6
-        version: 0.12.6
+        specifier: ^1.0.0
+        version: 1.0.0
       '@swc-next/parser':
         specifier: ^0.11.0
         version: 0.11.0
@@ -878,12 +878,12 @@ packages:
       jiti:
         optional: true
 
-  '@rstest/core@0.12.6':
-    resolution: {integrity: sha512-pOOij4Gj7h9fOJiRhcQ7zmVK+l3wSINpocwlsgq34ri60UOl9FACf5qyu7LMS2A3P4feqPdKmwS7QAT3vPk5ww==}
+  '@rstest/core@1.0.0':
+    resolution: {integrity: sha512-XsTVOyENK1PWZ+SyMk7zCAQx/2PlN6rx8hKT5skwIUiaMqIJsO7lxvY8RrXfvJUDhFvy4irT2TLY4P8WPQj9Gg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
-      happy-dom: ^20.8.3
+      happy-dom: '>=20.0.0'
       jsdom: '>=15.0.0'
     peerDependenciesMeta:
       happy-dom:
@@ -2981,9 +2981,9 @@ snapshots:
     optionalDependencies:
       jiti: 2.7.0
 
-  '@rstest/core@0.12.6':
+  '@rstest/core@1.0.0':
     dependencies:
-      '@rsbuild/core': 2.3.10
+      '@rsbuild/core': 2.4.0-rc.0
       '@types/chai': 5.2.3
       cjs-module-lexer: 2.3.0
     transitivePeerDependencies:
