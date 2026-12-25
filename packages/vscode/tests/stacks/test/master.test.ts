@@ -561,6 +561,19 @@ describe('RstestApi with an unresolvable corePath', () => {
     expect(createdTerminals).toEqual([]);
   });
 
+  it('reports invalid JSON in the configured corePath package.json', async () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rstest-invalid-pkg-'));
+    try {
+      fs.writeFileSync(path.join(root, 'package.json'), '{');
+      settings.corePath = root;
+      await expect(createApi(root).getNormalizedConfig()).rejects.toThrow(
+        'Cannot read or parse package.json at the configured "rstack.rstest.corePath"',
+      );
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
+  });
+
   it('rejects a corePath pointing to a non-core package', async () => {
     const root = fs.realpathSync(
       fs.mkdtempSync(path.join(os.tmpdir(), 'rstest-wrong-pkg-')),
@@ -1311,8 +1324,20 @@ describe('Rstest public API', () => {
     });
 
     it('passes onResult to rstest.watch and restores fallback output capture on closeWatcher', async () => {
-      const watch = rs.fn(async () => ({ close: rs.fn(async () => {}) }));
-      const restoreOutput = rs.fn();
+      const write = rs.fn(() => true);
+      const stderr: Pick<NodeJS.WriteStream, 'write'> = { write };
+      const onOutput = rs.fn();
+      const restoreOutput = rs.fn(
+        interceptOutputStreams(onOutput, {
+          stdout: { write: () => true },
+          stderr,
+        }),
+      );
+      const watch = rs.fn(async () => ({
+        close: async () => {
+          stderr.write('teardown failed\n');
+        },
+      }));
       const coreWorker = new Worker();
       rs.spyOn(coreWorker as any, 'init').mockResolvedValue({
         command: 'watch',
@@ -1328,6 +1353,8 @@ describe('Rstest public API', () => {
 
       await coreWorker.closeWatcher();
       expect(restoreOutput).toHaveBeenCalledTimes(1);
+      expect(write).toHaveBeenCalledWith('teardown failed\n');
+      expect(onOutput).not.toHaveBeenCalled();
     });
 
     it('captures stdout/stderr without duplicating an outer interceptor', () => {

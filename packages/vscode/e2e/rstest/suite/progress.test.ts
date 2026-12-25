@@ -267,7 +267,7 @@ suite('Test Progress Reporting', () => {
     try {
       await config.update(
         'nodeEnv',
-        { AI_AGENT: 'claude' },
+        { AI_AGENT: 'claude', RSTEST_NO_AGENT: '0' },
         vscode.ConfigurationTarget.Global,
       );
       const item = await waitFor(() =>

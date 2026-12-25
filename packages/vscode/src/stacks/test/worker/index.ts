@@ -284,10 +284,11 @@ export class Worker {
       }
     }
     if (!watcher) return;
+    // Teardown errors must reach stderr even when the last watch run has ended.
+    this.restoreWatchOutput?.();
+    this.restoreWatchOutput = undefined;
     this.watcherClosePromise ??= watcher.close().finally(() => {
       this.watcher = undefined;
-      this.restoreWatchOutput?.();
-      this.restoreWatchOutput = undefined;
     });
     await this.watcherClosePromise;
   }

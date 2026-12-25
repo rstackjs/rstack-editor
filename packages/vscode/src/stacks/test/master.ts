@@ -393,6 +393,11 @@ export class RstestApi {
       // self-references when `package.json#name` matches; otherwise Node
       // silently falls back to dependencies or ancestor `node_modules`.
       const pkg = readPackageJson(pkgJsonPath);
+      if (pkg === undefined) {
+        throw new Error(
+          `Cannot read or parse package.json at the configured "${CONFIG_SECTION}.corePath": ${configured}. Check that the file is readable and contains valid JSON.`,
+        );
+      }
       if (pkg?.name !== '@rstest/core') {
         throw new Error(
           formatConfiguredCoreWrongPackageMessage(configured, pkg?.name),
