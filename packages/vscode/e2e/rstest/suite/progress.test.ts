@@ -255,4 +255,41 @@ suite('Test Progress Reporting', () => {
       'should not re-run after canceled',
     );
   });
+
+  // Repo-local: `@rstest/core` 1.0 skips `StatusRenderer` when an AI agent env
+  // var is set, so `DefaultReporter` writes directly to `process.stdout`/`stderr`.
+  test('forwards reporter output in an AI-agent environment', async () => {
+    const rstestInstance = await getRstestExports();
+    const config = vscode.workspace.getConfiguration('rstack.rstest');
+    const prevNodeEnv = config.inspect<Record<string, string> | null>(
+      'nodeEnv',
+    )?.globalValue;
+    try {
+      await config.update(
+        'nodeEnv',
+        { AI_AGENT: 'claude' },
+        vscode.ConfigurationTarget.Global,
+      );
+      const item = await waitFor(() =>
+        getTestItemByLabels(rstestInstance.testController.items, [
+          'test',
+          'index.test.ts',
+        ]),
+      );
+      await rstestInstance.startTestRun(
+        new vscode.TestRunRequest([item], undefined, rstestInstance.runProfile),
+        new vscode.CancellationTokenSource().token,
+        false,
+        createMockRun,
+      );
+      await deferred.promise;
+      assert.match(output, /2 passed/);
+    } finally {
+      await config.update(
+        'nodeEnv',
+        prevNodeEnv,
+        vscode.ConfigurationTarget.Global,
+      );
+    }
+  });
 });

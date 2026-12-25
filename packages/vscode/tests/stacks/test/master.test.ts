@@ -26,7 +26,10 @@ import {
 } from '../../../src/stacks/test/shared/socketRpc';
 import { TestRunReporter } from '../../../src/stacks/test/testRunReporter';
 import type { WorkerInitOptions } from '../../../src/stacks/test/types';
-import { Worker } from '../../../src/stacks/test/worker';
+import {
+  interceptOutputStreams,
+  Worker,
+} from '../../../src/stacks/test/worker';
 import type { StackState, StatusReporter } from '../../../src/types';
 import { createStatusRecorder } from './statusRecorder';
 
@@ -212,8 +215,13 @@ const createApi = (cwd = noCoreDir, rstestResolutionDir = cwd) => {
 
 const writeCoreInstall = (root: string, version = '0.12.0') => {
   const packageDir = path.join(root, 'node_modules', '@rstest', 'core');
-  const entry = path.join(packageDir, 'index.js');
+  // Mirror `@rstest/core` 1.0's exports-only layout (no `main`, no root
+  // `index.js`) so directory-path resolution regressions cannot hide behind
+  // Node's implicit `index.js` fallback.
+  const entry = path.join(packageDir, 'dist', 'index.js');
+  const apiEntry = path.join(packageDir, 'dist', 'api', 'index.js');
   const bin = path.join(packageDir, 'bin', 'rstest.js');
+  fs.mkdirSync(path.dirname(apiEntry), { recursive: true });
   fs.mkdirSync(path.dirname(bin), { recursive: true });
   fs.writeFileSync(
     path.join(packageDir, 'package.json'),
@@ -221,17 +229,17 @@ const writeCoreInstall = (root: string, version = '0.12.0') => {
       name: '@rstest/core',
       version,
       exports: {
-        '.': './index.js',
-        './api': './api.js',
+        '.': './dist/index.js',
+        './api': './dist/api/index.js',
         './package.json': './package.json',
       },
       bin: { rstest: 'bin/rstest.js' },
     }),
   );
   fs.writeFileSync(entry, 'module.exports = {};\n');
-  fs.writeFileSync(path.join(packageDir, 'api.js'), 'module.exports = {};\n');
+  fs.writeFileSync(apiEntry, 'module.exports = {};\n');
   fs.writeFileSync(bin, '#!/usr/bin/env node\n');
-  return { packageDir, entry, bin };
+  return { packageDir, entry, apiEntry, bin };
 };
 
 const resolveRstestPaths = (api: RstestApi) => ({
@@ -270,7 +278,7 @@ describe('RstestApi package-resolution anchor', () => {
 
     expect(resolveRstestPaths(createApi(cwd))).toEqual({
       paths: {
-        apiPath: path.join(native.packageDir, 'api.js'),
+        apiPath: native.apiEntry,
         rstestPath: native.entry,
       },
       bin: native.bin,
@@ -283,7 +291,7 @@ describe('RstestApi package-resolution anchor', () => {
 
     expect(resolveRstestPaths(createApi(cwd, rstackDir))).toEqual({
       paths: {
-        apiPath: path.join(bridged.packageDir, 'api.js'),
+        apiPath: bridged.apiEntry,
         rstestPath: bridged.entry,
       },
       bin: bridged.bin,
@@ -304,7 +312,7 @@ describe('RstestApi package-resolution anchor', () => {
 
       expect(resolveRstestPaths(createApi(cwd, rstackDir))).toEqual({
         paths: {
-          apiPath: path.join(configured.packageDir, 'api.js'),
+          apiPath: configured.apiEntry,
           rstestPath: configured.entry,
         },
         bin: configured.bin,
@@ -312,8 +320,8 @@ describe('RstestApi package-resolution anchor', () => {
     },
   );
 
-  it('resolves the configured core API outside node_modules by self-reference', () => {
-    const installed = writeCoreInstall(root);
+  it('resolves exports-only core entries outside node_modules by self-reference', () => {
+    const installed = writeCoreInstall(root, '1.0.0');
     const packageDir = path.join(root, 'vendor', 'rstest-core');
     fs.mkdirSync(path.dirname(packageDir), { recursive: true });
     fs.renameSync(installed.packageDir, packageDir);
@@ -321,8 +329,8 @@ describe('RstestApi package-resolution anchor', () => {
 
     expect(resolveRstestPaths(createApi(cwd))).toEqual({
       paths: {
-        apiPath: path.join(packageDir, 'api.js'),
-        rstestPath: path.join(packageDir, 'index.js'),
+        apiPath: path.join(packageDir, 'dist', 'api', 'index.js'),
+        rstestPath: path.join(packageDir, 'dist', 'index.js'),
       },
       bin: path.join(packageDir, 'bin', 'rstest.js'),
     });
@@ -551,6 +559,37 @@ describe('RstestApi with an unresolvable corePath', () => {
     expect(shownMessages).toHaveLength(1);
     expect(shownMessages[0]).toContain('rstack.rstest.corePath');
     expect(createdTerminals).toEqual([]);
+  });
+
+  it('rejects a corePath pointing to a non-core package', async () => {
+    const root = fs.realpathSync(
+      fs.mkdtempSync(path.join(os.tmpdir(), 'rstest-wrong-pkg-')),
+    );
+    writeCoreInstall(root, '1.0.0');
+    const otherPkg = path.join(root, 'node_modules', '@rstest', 'coverage');
+    fs.mkdirSync(otherPkg, { recursive: true });
+    fs.writeFileSync(
+      path.join(otherPkg, 'package.json'),
+      JSON.stringify({ name: '@rstest/coverage-istanbul', version: '1.0.0' }),
+    );
+    settings.corePath = otherPkg;
+
+    try {
+      const api = createApi(root);
+      await expect(api.getNormalizedConfig()).rejects.toThrow(
+        '@rstest/coverage-istanbul',
+      );
+      api.runInTerminal({});
+      expect(shownMessages).toHaveLength(2);
+      expect(
+        shownMessages.every((message) =>
+          message.includes('@rstest/coverage-istanbul'),
+        ),
+      ).toBe(true);
+      expect(createdTerminals).toEqual([]);
+    } finally {
+      fs.rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 
@@ -1262,13 +1301,67 @@ describe('Rstest public API', () => {
         .runTest({ run, token, continuous: true })
         .finally(() => run.end());
       await Promise.resolve();
-      await reporter!.onTestRunEnd();
+      reporter!.onWatchCycleEnd();
       reporter!.onOutput('Waiting for file changes...');
       await Promise.resolve();
       expect(order).toEqual(['output']);
       startup.resolve();
       await hostRun;
       expect(order).toEqual(['output', 'end']);
+    });
+
+    it('passes onResult to rstest.watch and restores fallback output capture on closeWatcher', async () => {
+      const watch = rs.fn(async () => ({ close: rs.fn(async () => {}) }));
+      const restoreOutput = rs.fn();
+      const coreWorker = new Worker();
+      rs.spyOn(coreWorker as any, 'init').mockResolvedValue({
+        command: 'watch',
+        restoreOutput,
+        rstest: { watch },
+      });
+
+      await coreWorker.runTest({ command: 'watch' } as WorkerInitOptions);
+      expect(watch).toHaveBeenCalledWith(
+        expect.objectContaining({ onResult: expect.any(Function) }),
+      );
+      expect(restoreOutput).not.toHaveBeenCalled();
+
+      await coreWorker.closeWatcher();
+      expect(restoreOutput).toHaveBeenCalledTimes(1);
+    });
+
+    it('captures stdout/stderr without duplicating an outer interceptor', () => {
+      const chunks: string[] = [];
+      const raw: string[] = [];
+      const createStream = (): Pick<NodeJS.WriteStream, 'write'> => ({
+        write: ((chunk: string | Uint8Array) => {
+          raw.push(String(chunk));
+          return true;
+        }) as NodeJS.WriteStream['write'],
+      });
+      const stdout = createStream();
+      const stderr = createStream();
+      const restore = interceptOutputStreams((chunk) => chunks.push(chunk), {
+        stdout,
+        stderr,
+      });
+
+      stdout.write('out\n');
+      stderr.write(Buffer.from('err\n'));
+      expect(chunks).toEqual(['out\n', 'err\n']);
+      expect(raw).toEqual([]);
+
+      // Outer interceptor (e.g. WindowRenderer) handles writes without passing through.
+      const fallbackWrite = stdout.write;
+      stdout.write = () => true;
+      stdout.write('handled\n');
+      expect(chunks).toEqual(['out\n', 'err\n']);
+
+      restore();
+      stdout.write = fallbackWrite;
+      stdout.write('after\n');
+      expect(chunks).toEqual(['out\n', 'err\n']);
+      expect(raw).toEqual(['after\n']);
     });
 
     it('waits for watcher startup before terminating a canceled continuous run', async () => {
@@ -1327,7 +1420,7 @@ describe('Rstest public API', () => {
         closeWatcher: rs.fn(async () => {}),
         runTest: rs.fn(async () => {
           await reporter.onTestRunStart();
-          await reporter.onTestRunEnd();
+          reporter.onWatchCycleEnd();
         }),
       };
       rs.spyOn(api, 'createChildProcess').mockImplementation(async (value) => {
@@ -1473,13 +1566,12 @@ describe('Rstest public API', () => {
         {} as any,
         undefined,
         [],
-        false,
         undefined,
         () => rerun as any,
       );
       await api.createChildProcess(reporter);
       await reporter.onTestRunStart();
-      await reporter.onTestRunEnd();
+      reporter.onWatchCycleEnd();
       await reporter.onTestRunStart();
 
       spawnedProcesses[0].emit('exit', 1, null);

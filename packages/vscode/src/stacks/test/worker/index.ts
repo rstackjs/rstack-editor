@@ -17,25 +17,83 @@ import { logger } from './logger';
 import { CoverageReporter, ProgressLogger, ProgressReporter } from './reporter';
 
 type ActiveWatcher = { close(): Promise<void> };
+type OutputStream = Pick<NodeJS.WriteStream, 'write'>;
 
 // fix ESM import path issue on windows
 // Only URLs with a scheme in: file, data, and node are supported by the default ESM loader.
 const normalizeImportPath = (path: string) => pathToFileURL(path).toString();
+
+// Fallback capture for `DefaultReporter` output when `@rstest/core` 1.0+
+// skips `StatusRenderer`/`WindowRenderer` (its only consumer of the injected
+// `ProgressLogger`, skipped whenever `determineAgent().isAgent` is true).
+// Installed right before `createRstest()` so that when `WindowRenderer` *is*
+// created (non-agent runs on 0.12.x and 1.0+), it wraps on top of this
+// interceptor and handles all writes through `ProgressLogger` without calling
+// through — avoiding duplicate output while leaving the worker environment
+// untouched (`browser.headless`, user `nodeEnv`, and child processes).
+export const interceptOutputStreams = (
+  onChunk: (chunk: string) => void,
+  streams: { stdout: OutputStream; stderr: OutputStream } = {
+    stdout: process.stdout,
+    stderr: process.stderr,
+  },
+): (() => void) => {
+  let active = true;
+  const patch = (stream: OutputStream) => {
+    const original = stream.write;
+    const wrapped: OutputStream['write'] = function (
+      chunk: string | Uint8Array,
+      encodingOrCb?: BufferEncoding | ((err?: Error | null) => void),
+      cb?: (err?: Error | null) => void,
+    ) {
+      if (!active) {
+        return Reflect.apply(original, stream, [chunk, encodingOrCb, cb]);
+      }
+      const encoding =
+        typeof encodingOrCb === 'string' ? encodingOrCb : undefined;
+      const callback = typeof encodingOrCb === 'function' ? encodingOrCb : cb;
+      const text =
+        typeof chunk === 'string'
+          ? chunk
+          : Buffer.from(chunk).toString(encoding);
+      if (text) onChunk(text);
+      callback?.();
+      return true;
+    };
+    stream.write = wrapped;
+    return () => {
+      if (stream.write === wrapped) {
+        stream.write = original;
+      }
+    };
+  };
+  const restoreStdout = patch(streams.stdout);
+  const restoreStderr = patch(streams.stderr);
+  return () => {
+    active = false;
+    restoreStdout();
+    restoreStderr();
+  };
+};
 
 export class Worker {
   private activeOneShotRun?: Promise<void>;
   private watcher?: ActiveWatcher;
   private watcherClosePromise?: Promise<void>;
   private watcherStartupPromise?: Promise<ActiveWatcher>;
+  private restoreWatchOutput?: () => void;
 
-  private async init({
-    apiPath,
-    configFilePath,
-    fileFilters,
-    rstestPath,
-    command = 'run',
-    ...overrideConfig
-  }: WorkerInitOptions) {
+  private async init(
+    {
+      apiPath,
+      configFilePath,
+      fileFilters,
+      rstestPath,
+      command = 'run',
+      ...overrideConfig
+    }: WorkerInitOptions,
+    { captureOutput = false }: { captureOutput?: boolean } = {},
+  ) {
     const coreModule = (await import(
       normalizeImportPath(rstestPath)
     )) as typeof import('@rstest/core');
@@ -66,10 +124,18 @@ export class Worker {
         ...overrideConfig.coverage,
       },
     });
-    const rstest = await createRstest({
-      config: { content: config, filePath: loaded.filePath },
-    });
-    return { rstest, fileFilters, command };
+    const restoreOutput = captureOutput
+      ? interceptOutputStreams((chunk) => masterApi.onOutput.asEvent(chunk))
+      : undefined;
+    try {
+      const rstest = await createRstest({
+        config: { content: config, filePath: loaded.filePath },
+      });
+      return { rstest, fileFilters, command, restoreOutput };
+    } catch (error) {
+      restoreOutput?.();
+      throw error;
+    }
   }
 
   public async getNormalizedConfig(
@@ -123,13 +189,23 @@ export class Worker {
 
   private async executeTestRun(data: WorkerInitOptions): Promise<void> {
     logger.debug('Received runTest request', JSON.stringify(data, null, 2));
+    let restoreOutput: (() => void) | undefined;
     try {
-      const { rstest, fileFilters, command } = await this.init({
-        ...data,
-        coverage: data.coverage?.enabled
-          ? { ...data.coverage, reporters: [new CoverageReporter()] }
-          : data.coverage,
-      });
+      const {
+        rstest,
+        fileFilters,
+        command,
+        restoreOutput: cleanupOutput,
+      } = await this.init(
+        {
+          ...data,
+          coverage: data.coverage?.enabled
+            ? { ...data.coverage, reporters: [new CoverageReporter()] }
+            : data.coverage,
+        },
+        { captureOutput: true },
+      );
+      restoreOutput = cleanupOutput;
       const runOptions: NonNullable<Parameters<typeof rstest.run>[0]> = {
         filters: fileFilters,
       };
@@ -138,11 +214,19 @@ export class Worker {
         runOptions.testNamePattern = data.testNamePattern;
       }
       if (command === 'watch') {
-        const startup = rstest.watch(runOptions);
+        const startup = rstest.watch({
+          ...runOptions,
+          onResult: () => {
+            masterApi.onWatchCycleEnd.asEvent();
+          },
+        });
         this.watcherStartupPromise = startup;
         try {
           this.watcher = await startup;
           this.watcherClosePromise = undefined;
+          // Hand off stream restoration to `closeWatcher()` once watch is live.
+          this.restoreWatchOutput = restoreOutput;
+          restoreOutput = undefined;
           logger.debug('Test run completed', { result: this.watcher });
           return;
         } finally {
@@ -177,6 +261,8 @@ export class Worker {
     } catch (error) {
       logger.error('Test run failed', error);
       throw error;
+    } finally {
+      restoreOutput?.();
     }
   }
 
@@ -200,6 +286,8 @@ export class Worker {
     if (!watcher) return;
     this.watcherClosePromise ??= watcher.close().finally(() => {
       this.watcher = undefined;
+      this.restoreWatchOutput?.();
+      this.restoreWatchOutput = undefined;
     });
     await this.watcherClosePromise;
   }
