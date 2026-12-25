@@ -30,7 +30,6 @@ rs.mock('../../../src/stacks/test/worker', () => {
   return {
     masterApi: {
       onTestRunStart: immediate,
-      onTestRunEnd: eventFor('onTestRunEnd'),
       onTestFileStart: immediate,
       onTestFileReady: immediate,
       onTestFileResult: eventFor('onTestFileResult'),
@@ -172,13 +171,6 @@ it('flushes a leftover queue at run end', async () => {
   expect(masterCalls).toEqual([call('onTestCaseResult', 's1')]);
 
   settleLastAck();
-  await flushTicks();
-  expect(masterCalls).toEqual([
-    call('onTestCaseResult', 's1'),
-    call('onTestRunEnd', ''),
-  ]);
-
-  settleLastAck();
   await runEnd;
   expect(pendingAcks).toHaveLength(0);
 });
@@ -205,4 +197,37 @@ it('drops a queue taken over by a new attempt', async () => {
   settleLastAck();
   await fileResultDelivered;
   expect(pendingAcks).toHaveLength(0);
+});
+
+it('isolates queued suite results by project for shared test files', async () => {
+  const reporter = new ProgressReporter();
+  reporter.onTestSuiteResult({
+    project: 'a',
+    testPath: FILE,
+    name: 'suiteA',
+  } as any);
+  reporter.onTestSuiteResult({
+    project: 'b',
+    testPath: FILE,
+    name: 'suiteB',
+  } as any);
+  // Retrying project `a` must not drop project `b`'s queued suite.
+  reporter.onTestFileStart({ project: 'a', testPath: FILE } as any);
+
+  const projectBDone = reporter.onTestFileResult({
+    project: 'b',
+    testPath: FILE,
+    name: 'fileB',
+    results: [],
+  } as any);
+  await flushTicks();
+  expect(masterCalls).toEqual([call('onTestCaseResult', 'suiteB')]);
+  settleLastAck();
+  await flushTicks();
+  expect(masterCalls).toEqual([
+    call('onTestCaseResult', 'suiteB'),
+    call('onTestFileResult', 'fileB'),
+  ]);
+  settleLastAck();
+  await projectBDone;
 });

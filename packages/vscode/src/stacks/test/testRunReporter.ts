@@ -24,7 +24,6 @@ export class TestRunReporter implements Reporter {
     private run?: vscode.TestRun,
     private project?: Project,
     private path: string[] = [],
-    private coverageEnabled?: boolean,
     private onFinish?: () => void,
     private createTestRun?: () => vscode.TestRun,
     private projectKey = '',
@@ -264,9 +263,9 @@ export class TestRunReporter implements Reporter {
   private isFirstRun = true;
   // Subsequent continuous-run cycles create their own `vscode.TestRun` in
   // `onTestRunStart`. Track that owned handle so worker cancellation or
-  // teardown can still end it when `@rstest/core` skips `onTestRunEnd`
-  // (e.g., `watcher.close()` interrupting an in-flight watch rerun). The first
-  // run is owned and ended by `startTestRun`'s `finally` block.
+  // teardown can still end it when `@rstest/core` interrupts a watch rerun
+  // before `watch({ onResult })` fires. The first run is owned and ended by
+  // `startTestRun`'s `finally` block.
   private ownedRun?: vscode.TestRun;
 
   public endActiveRun() {
@@ -290,18 +289,10 @@ export class TestRunReporter implements Reporter {
     }
   }
 
-  async onTestRunEnd() {
-    if (this.coverageEnabled) return;
-
-    if (this.isFirstRun) {
-      this.onFinish?.();
-    } else {
-      this.endActiveRun();
-    }
-    this.isFirstRun = false;
-  }
-
-  async onCoverageEnd() {
+  // Driven by `rstest.watch({ onResult })`, which core invokes from
+  // `exitCode.finishCycle()` once both reporter `onTestRunEnd` and any
+  // coverage generation have completed (on both 0.12.x and 1.0+).
+  public onWatchCycleEnd() {
     if (this.isFirstRun) {
       this.onFinish?.();
     } else {
@@ -382,9 +373,14 @@ export class TestRunReporter implements Reporter {
 
     if (error.stack) {
       const frames = await parseErrorStacktrace({ stack: error.stack });
+      const normalizedTestPath = normalizePathForComparison(testPath);
 
       // pick last frame which file equals current test file as error location
-      const locationFrame = frames.findLast((frame) => frame.file === testPath);
+      const locationFrame = frames.findLast(
+        (frame) =>
+          frame.file !== null &&
+          normalizePathForComparison(frame.file) === normalizedTestPath,
+      );
       if (locationFrame?.lineNumber && locationFrame.column) {
         message.location = new vscode.Location(
           vscode.Uri.file(testPath),
@@ -401,6 +397,16 @@ export class TestRunReporter implements Reporter {
     return message;
   }
 }
+
+const normalizePathForComparison = (filePath: string): string => {
+  const slashes = filePath.replace(/\\/g, '/');
+  // Windows drive paths (`C:/...` vs `c:\...`) are case-insensitive in the
+  // drive letter and can arrive with either slash style (`fileURLToPath`
+  // returns backslashes while core's globber emits forward slashes).
+  return /^[a-z]:\//i.test(slashes)
+    ? `${slashes[0].toLowerCase()}${slashes.slice(1)}`
+    : slashes;
+};
 
 export class RstestFileCoverage extends vscode.FileCoverage {
   constructor(

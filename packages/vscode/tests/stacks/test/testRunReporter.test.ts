@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { describe, expect, it, rs } from '@rstest/core';
 import type { TestCaseInfo, TestFileResult, TestResult } from '@rstest/core';
 import type vscode from 'vscode';
@@ -42,7 +44,12 @@ rs.mock('vscode', () => {
         public range: unknown,
       ) {}
     },
-    Position: class {},
+    Position: class {
+      constructor(
+        public line: number,
+        public character: number,
+      ) {}
+    },
     Range: class {},
     TestMessage: class {
       location?: unknown;
@@ -56,6 +63,8 @@ const TEST_PATH = '/workspace/adds.test.ts';
 const TEST_URI = `file://${TEST_PATH}`;
 
 const createRun = () => ({
+  addCoverage: rs.fn(),
+  appendOutput: rs.fn(),
   started: rs.fn(),
   passed: rs.fn(),
   failed: rs.fn(),
@@ -132,7 +141,6 @@ const setup = () => {
     payload<vscode.TestRun>(run),
     project,
     [],
-    false,
   );
   return { reporter, run, fileItem, caseItem };
 };
@@ -197,7 +205,7 @@ describe('TestRunReporter unknown status', () => {
 });
 
 describe('TestRunReporter interrupted runs', () => {
-  const setupMultiCase = ({ coverageEnabled = false } = {}) => {
+  const setupMultiCase = () => {
     diagnosticEntries.clear();
     const fileUri = {
       fsPath: TEST_PATH,
@@ -234,7 +242,6 @@ describe('TestRunReporter interrupted runs', () => {
       payload<vscode.TestRun>(firstRun),
       project,
       [],
-      coverageEnabled,
       undefined,
       createTestRun,
       '/workspace/rstest.config.ts',
@@ -273,11 +280,11 @@ describe('TestRunReporter interrupted runs', () => {
 
     // First cycle finishes normally; startTestRun owns firstRun.end().
     await reporter.onTestRunStart();
-    await reporter.onTestRunEnd();
+    reporter.onWatchCycleEnd();
     expect(firstRun.end).not.toHaveBeenCalled();
 
     // Second cycle creates an owned TestRun, records one failure, starts a
-    // second case, then stops without onTestRunEnd (watcher.close() interrupt).
+    // second case, then stops without onWatchCycleEnd (watcher.close() interrupt).
     await reporter.onTestRunStart();
     reporter.onTestCaseStart(caseStart(failedCase.label, 'case:1'));
     await reporter.onTestCaseResult(
@@ -315,28 +322,83 @@ describe('TestRunReporter interrupted runs', () => {
     ]);
   });
 
-  it('ends an interrupted coverage-enabled continuous rerun without onCoverageEnd', async () => {
-    const { reporter, firstRun, rerun, failedCase } = setupMultiCase({
-      coverageEnabled: true,
-    });
+  it('closes continuous reruns on onWatchCycleEnd after coverage and output', async () => {
+    const { reporter, firstRun, rerun } = setupMultiCase();
 
     await reporter.onTestRunStart();
-    await reporter.onTestRunEnd();
-    await reporter.onCoverageEnd();
+    reporter.onWatchCycleEnd();
     expect(firstRun.end).not.toHaveBeenCalled();
 
+    // In 1.0 coverage arrives before summary output; rerun must stay open until onWatchCycleEnd.
     await reporter.onTestRunStart();
-    await reporter.onTestCaseResult(
-      caseResult('failed', {
-        testId: 'case:1',
-        name: failedCase.label,
-        errors: [{ message: 'coverage failure before cancellation' }],
-      }),
-    );
-
-    reporter.endActiveRun();
-
+    await reporter.onCoverage(TEST_PATH, { covered: 1, total: 1 });
+    reporter.onOutput('Cycle 2 summary\n');
+    expect(rerun.end).not.toHaveBeenCalled();
+    reporter.onWatchCycleEnd();
+    expect(rerun.addCoverage).toHaveBeenCalledTimes(1);
+    expect(rerun.appendOutput).toHaveBeenCalledWith('Cycle 2 summary\r\n');
     expect(rerun.end).toHaveBeenCalledTimes(1);
-    expect(rerun.failed).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('TestRunReporter error stack locations', () => {
+  const resolvedTestPath = path.resolve('/workspace/adds.test.ts');
+
+  it.each([
+    [
+      'file:// URL frame',
+      resolvedTestPath,
+      `Error: fail\n    at __webpack_require__ (/workspace/rspack/runtime/req:1:1)\n    at test (${pathToFileURL(resolvedTestPath).href}:14:5)`,
+      { line: 13, character: 4 },
+    ],
+    [
+      'Windows backslash and drive-case frame',
+      'c:/workspace/adds.test.ts',
+      'Error: boom\n    at test (C:\\workspace\\adds.test.ts:12:4)',
+      { line: 11, character: 3 },
+    ],
+    [
+      'Windows forward-slash module frame',
+      'd:/project/adds.test.ts',
+      'Error: boom\n    at Object../adds.test.ts (D:/project/adds.test.ts:9:2)',
+      { line: 8, character: 1 },
+    ],
+  ])(
+    'matches %s against testPath',
+    async (_label, testPath, stack, expected) => {
+      const caseItem = { label: 'adds', children: new Map() };
+      const fileItem = {
+        label: 'adds.test.ts',
+        children: new Map([['adds', caseItem]]),
+      };
+      const project = payload<Project>({
+        testFiles: new Map([[`file://${testPath}`, { testItem: fileItem }]]),
+      });
+      const run = createRun();
+      const reporter = new TestRunReporter(
+        payload<vscode.TestRun>(run),
+        project,
+        [],
+      );
+
+      await reporter.onTestCaseResult(
+        caseResult('failed', {
+          testPath,
+          errors: [{ message: 'fail', stack }],
+        }),
+      );
+
+      expect(run.failed).toHaveBeenCalledWith(
+        caseItem,
+        [
+          expect.objectContaining({
+            location: expect.objectContaining({
+              range: expect.objectContaining(expected),
+            }),
+          }),
+        ],
+        2,
+      );
+    },
+  );
 });

@@ -17,8 +17,6 @@ import type vscode from 'vscode';
 import { masterApi } from '.';
 
 export class ProgressReporter implements Reporter {
-  readonly flushOutputStreams = false;
-
   // Suite results post through the same extension-host round-trip as case
   // results, but @rstest/core 0.12.6 only paces case-result deliveries (its
   // `createRunnerEventSink` chains each case's fanout behind the previous
@@ -42,19 +40,23 @@ export class ProgressReporter implements Reporter {
   // Remaining coverage: `onTestRunEnd` flushes leftovers so a torn-down
   // attempt never loses queued results; a new attempt's
   // `onTestFileStart`/`onTestFileReady` (core re-runs a file only after a
-  // worker SIGKILL retry) drops a previous attempt's queue. This mirrors
-  // upstream 1.0's `runnerEventSink` (`joinHooks` before
-  // `onTestFileResult`, #1875); our pinned 0.12.6 joins case deliveries
-  // only. Offer this back upstream for the 0.12 line.
+  // worker SIGKILL retry) drops a previous attempt's queue. Keyed by
+  // `(project, testPath)` to match core 1.0's `reporterFileKey`, so two
+  // projects or browser instances executing the same file never clobber each
+  // other's queued suites.
   private pendingSuiteResults = new Map<string, TestResult[]>();
 
-  private async flushSuiteResults(testPath: string): Promise<void> {
-    const queue = this.pendingSuiteResults.get(testPath);
+  private suiteQueueKey(test: { project?: string; testPath: string }): string {
+    return `${test.project ?? ''}\0${test.testPath}`;
+  }
+
+  private async flushSuiteResults(key: string): Promise<void> {
+    const queue = this.pendingSuiteResults.get(key);
     if (!queue) return;
     // Drop the queue first: a suite result arriving during the flush belongs
     // to a new emission sequence and starts a fresh queue instead of being
     // re-flushed by this loop.
-    this.pendingSuiteResults.delete(testPath);
+    this.pendingSuiteResults.delete(key);
     for (const result of queue) {
       // A torn-down transport rejects here; keep flushing the rest of the
       // queue rather than abandoning it mid-way.
@@ -76,25 +78,26 @@ export class ProgressReporter implements Reporter {
     // deletes the entry before awaiting, so a queue re-added during a flush
     // is deleted by it as well, flushed by this same pass, and nothing is
     // left dangling for the next run's reset.
-    for (const testPath of this.pendingSuiteResults.keys()) {
-      await this.flushSuiteResults(testPath);
+    // Watch cycle closure is owned by `rstest.watch({ onResult })`, which fires
+    // after both `onTestRunEnd` and coverage generation on 0.12.x and 1.0+.
+    for (const key of this.pendingSuiteResults.keys()) {
+      await this.flushSuiteResults(key);
     }
-    return masterApi.onTestRunEnd();
   };
   onTestFileStart = (test: TestFileInfo) => {
     // New attempt boundary: the previous attempt's queued suite results
     // belong to a discarded run and must not leak into this one.
-    this.pendingSuiteResults.delete(test.testPath);
+    this.pendingSuiteResults.delete(this.suiteQueueKey(test));
     return masterApi.onTestFileStart(test);
   };
   onTestFileReady = (test: TestFileInfo) => {
-    this.pendingSuiteResults.delete(test.testPath);
+    this.pendingSuiteResults.delete(this.suiteQueueKey(test));
     return masterApi.onTestFileReady(test);
   };
   onTestFileResult = async (test: TestFileResult) => {
-    // Core drained its case chain by now (for this testPath), so every case
-    // result precedes the flushed suites and the file result.
-    await this.flushSuiteResults(test.testPath);
+    // Core drained its case chain by now (for this project + testPath), so
+    // every case result precedes the flushed suites and the file result.
+    await this.flushSuiteResults(this.suiteQueueKey(test));
     return masterApi.onTestFileResult(test);
   };
   onTestSuiteStart = (test: TestSuiteInfo) => masterApi.onTestSuiteStart(test);
@@ -104,10 +107,11 @@ export class ProgressReporter implements Reporter {
     // the extension host's handling of this result (upstream's ported unit
     // test is adapted accordingly in
     // `tests/stacks/test/workerReporter.test.ts`).
-    let queue = this.pendingSuiteResults.get(result.testPath);
+    const key = this.suiteQueueKey(result);
+    let queue = this.pendingSuiteResults.get(key);
     if (!queue) {
       queue = [];
-      this.pendingSuiteResults.set(result.testPath, queue);
+      this.pendingSuiteResults.set(key, queue);
     }
     queue.push(result);
   };
@@ -192,9 +196,5 @@ export class CoverageReporter
       summary.functions,
       details,
     );
-  }
-
-  onEnd() {
-    masterApi.onCoverageEnd.asEvent();
   }
 }

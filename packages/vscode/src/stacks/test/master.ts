@@ -27,6 +27,7 @@ import {
 } from '../../shared/notInstalled';
 import {
   formatConfiguredCoreNotFoundMessage,
+  formatConfiguredCoreWrongPackageMessage,
   isModuleNotFoundError,
   ReportedRstestResolutionError,
 } from './coreResolution';
@@ -342,35 +343,6 @@ export class RstestApi {
       : path.resolve(this.workspace.uri.fsPath, configuredPackagePath);
   }
 
-  // Resolve `specifier` from the config file's directory. `undefined` means
-  // `@rstest/core` is not installed at all — the normal state of a repository
-  // whose dependencies are not installed yet, so it is written to the output
-  // channel and never raised as a notification. This is the only place that
-  // policy lives, and it deliberately does not cover `configuredPackagePath`:
-  // a `corePath` that does not resolve is a setting the user got
-  // wrong, so it is rethrown for the caller to report like any other failure.
-  private resolveFromCwd(
-    specifier: string,
-    configuredPackagePath?: string,
-    // Default-resolution callers pass the freshly located package directory
-    // so the lookup is keyed by that (version-pinned on pnpm) path instead of
-    // replaying `require.resolve`'s process-lifetime cache for `this.cwd`.
-    fromDir: string = this.cwd,
-  ): string | undefined {
-    try {
-      return nodeRequire.resolve(specifier, { paths: [fromDir] });
-    } catch (e) {
-      if (!isModuleNotFoundError(e, specifier)) throw e;
-      if (configuredPackagePath) {
-        throw new Error(
-          formatConfiguredCoreNotFoundMessage(configuredPackagePath),
-        );
-      }
-      this.reportCoreNotInstalled(fromDir);
-      return undefined;
-    }
-  }
-
   // The not-installed policy (AGENTS.md): a `disabled` status naming the way
   // out plus one warn line — the normal state of a repository whose
   // dependencies are not installed yet, never a notification.
@@ -394,58 +366,69 @@ export class RstestApi {
     return true;
   }
 
+  // Locate the `@rstest/core` package.json shared by worker resolution and
+  // terminal CLI resolution. Returns `undefined` when unconfigured core is
+  // simply not installed yet (reported silently via status + one warn line).
+  private resolveCorePackageJson(): string | undefined {
+    const configured = this.resolveConfiguredPackageJson();
+    if (configured) {
+      logger.debug('Using configured corePath:', configured);
+      let pkgJsonPath: string;
+      try {
+        pkgJsonPath = nodeRequire.resolve(configured, { paths: [this.cwd] });
+      } catch (e) {
+        if (isModuleNotFoundError(e, configured)) {
+          throw new Error(formatConfiguredCoreNotFoundMessage(configured));
+        }
+        if (
+          this.reportResolutionError(
+            'Failed to resolve @rstest/core/package.json. Please upgrade @rstest/core to the latest version.',
+          )
+        ) {
+          logger.error('Failed to resolve @rstest/core/package.json', e);
+        }
+        return undefined;
+      }
+      // `createRequire(pkgJsonPath).resolve('@rstest/core')` only
+      // self-references when `package.json#name` matches; otherwise Node
+      // silently falls back to dependencies or ancestor `node_modules`.
+      const pkg = readPackageJson(pkgJsonPath);
+      if (pkg === undefined) {
+        throw new Error(
+          `Cannot read or parse package.json at the configured "${CONFIG_SECTION}.corePath": ${configured}. Check that the file is readable and contains valid JSON.`,
+        );
+      }
+      if (pkg?.name !== '@rstest/core') {
+        throw new Error(
+          formatConfiguredCoreWrongPackageMessage(configured, pkg?.name),
+        );
+      }
+      return pkgJsonPath;
+    }
+
+    // The uncached walk-up runs first (see `findPackageJsonUncached`);
+    // callers then anchor entry resolution at this package.json via
+    // `createRequire`, so a re-resolution after a dependency change lands on
+    // the retargeted install instead of `require.resolve`'s cached answer,
+    // while self-reference honors `exports` even outside `node_modules`.
+    const found = findPackageJsonUncached(
+      dirname(CORE_PACKAGE_JSON),
+      this.rstestResolutionDir,
+    );
+    if (!found) {
+      this.reportCoreNotInstalled(this.rstestResolutionDir);
+      return undefined;
+    }
+    return found;
+  }
+
   // Returns undefined when resolution failed. Every such branch has already reported
   // itself — silently for a missing core, with a notification otherwise — so
   // callers must fail quietly rather than report again.
   private resolveRstestPaths(): RstestPaths | undefined {
     try {
-      const configured = this.resolveConfiguredPackageJson();
-
-      let corePackageJsonPath: string;
-      let nodeExport: string | undefined;
-      if (configured) {
-        logger.debug('Using configured corePath:', configured);
-        // An explicit pin, resolved exactly as before — the setting names one
-        // fixed path, so cache staleness is moot.
-        // `dirname` turns the package.json specifier into its package entry.
-        nodeExport = this.resolveFromCwd(dirname(configured), configured);
-        if (!nodeExport) return undefined;
-        try {
-          corePackageJsonPath = nodeRequire.resolve(configured, {
-            paths: [this.cwd],
-          });
-        } catch (e) {
-          if (
-            this.reportResolutionError(
-              'Failed to resolve @rstest/core/package.json. Please upgrade @rstest/core to the latest version.',
-            )
-          ) {
-            logger.error('Failed to resolve @rstest/core/package.json', e);
-          }
-          return undefined;
-        }
-      } else {
-        // The uncached walk-up runs first (see `findPackageJsonUncached`);
-        // the entry resolution is then anchored at the realpath'd package
-        // directory, so a re-resolution after a dependency change lands on
-        // the retargeted install instead of `require.resolve`'s cached
-        // answer, while the bare specifier keeps the exports map honored.
-        const found = findPackageJsonUncached(
-          dirname(CORE_PACKAGE_JSON),
-          this.rstestResolutionDir,
-        );
-        if (!found) {
-          this.reportCoreNotInstalled(this.rstestResolutionDir);
-          return undefined;
-        }
-        corePackageJsonPath = found;
-        nodeExport = this.resolveFromCwd(
-          dirname(CORE_PACKAGE_JSON),
-          undefined,
-          dirname(corePackageJsonPath),
-        );
-        if (!nodeExport) return undefined;
-      }
+      const corePackageJsonPath = this.resolveCorePackageJson();
+      if (!corePackageJsonPath) return undefined;
 
       this.coreMissingEpisode.clear();
 
@@ -479,10 +462,13 @@ export class RstestApi {
         }
       }
 
-      // Resolve through the core package's own exports, including configured
-      // copies outside node_modules that require package self-reference.
-      const apiPath =
-        createRequire(corePackageJsonPath).resolve('@rstest/core/api');
+      // Resolve both entries through the core package's own `exports` via
+      // package self-reference: `@rstest/core` 1.0 ships an exports-only
+      // package (no `main` field), and a configured `corePath` or symlinked
+      // install can live outside any `node_modules/@rstest/core` tree.
+      const coreRequire = createRequire(corePackageJsonPath);
+      const nodeExport = coreRequire.resolve('@rstest/core');
+      const apiPath = coreRequire.resolve('@rstest/core/api');
       if (!this.disposed) {
         this.unsupportedCoreMessage.clear();
         status.versionOk(this.statusSource);
@@ -500,20 +486,7 @@ export class RstestApi {
   // mode, honoring a configured `corePath` the same way as the worker
   // resolution above.
   private resolveRstestBin(): string | undefined {
-    const configured = this.resolveConfiguredPackageJson();
-    let pkgJsonPath: string | undefined;
-    if (configured) {
-      pkgJsonPath = this.resolveFromCwd(configured, configured);
-    } else {
-      // Same uncached lookup as the worker resolution above.
-      pkgJsonPath = findPackageJsonUncached(
-        dirname(CORE_PACKAGE_JSON),
-        this.rstestResolutionDir,
-      );
-      if (!pkgJsonPath) {
-        this.reportCoreNotInstalled(this.rstestResolutionDir);
-      }
-    }
+    const pkgJsonPath = this.resolveCorePackageJson();
     if (!pkgJsonPath) return undefined;
     const pkg = (readPackageJson(pkgJsonPath) ?? {}) as {
       bin?: string | Record<string, string>;
@@ -595,7 +568,6 @@ export class RstestApi {
       run,
       this.project,
       testCaseNamePath,
-      coverageEnabled,
       // The worker RPC settles after post-report checks for one-shot runs and
       // after the initial watch session is established for continuous runs. It
       // also settles on startup failures that emit no reporter end event.

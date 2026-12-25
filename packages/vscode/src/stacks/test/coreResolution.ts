@@ -58,3 +58,14 @@ export function formatConfiguredCoreNotFoundMessage(
 ): string {
   return `Cannot find "@rstest/core" at the configured "rstack.rstest.corePath": ${configuredPackagePath}. Update the setting to point at an installed "@rstest/core" package directory or package.json.`;
 }
+
+export function formatConfiguredCoreWrongPackageMessage(
+  configuredPackagePath: string,
+  actualName: unknown,
+): string {
+  const found =
+    typeof actualName === 'string' && actualName
+      ? `package "${actualName}"`
+      : 'a package without name "@rstest/core"';
+  return `The configured "rstack.rstest.corePath" (${configuredPackagePath}) points to ${found}, not "@rstest/core". Update the setting to point at an installed "@rstest/core" package directory or package.json.`;
+}
