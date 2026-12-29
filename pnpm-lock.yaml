@@ -30,8 +30,8 @@ importers:
         specifier: ^1.0.2
         version: 1.0.2(jiti@2.7.0)
       '@rstest/core':
-        specifier: ^1.0.0
-        version: 1.0.0
+        specifier: ^1.0.1
+        version: 1.0.1
       '@swc-next/parser':
         specifier: ^0.11.0
         version: 0.11.0
@@ -891,8 +891,8 @@ packages:
       jiti:
         optional: true
 
-  '@rstest/core@1.0.0':
-    resolution: {integrity: sha512-XsTVOyENK1PWZ+SyMk7zCAQx/2PlN6rx8hKT5skwIUiaMqIJsO7lxvY8RrXfvJUDhFvy4irT2TLY4P8WPQj9Gg==}
+  '@rstest/core@1.0.0-rc.1':
+    resolution: {integrity: sha512-D6QODKW+RX44d2sxio/hqhLn7iZn5PNqeQZp8EFevpO9rP1e8AvYtY/auSYGque8yLSHxkYTIvzuLztIlyBNZQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -904,8 +904,8 @@ packages:
       jsdom:
         optional: true
 
-  '@rstest/core@1.0.0-rc.1':
-    resolution: {integrity: sha512-D6QODKW+RX44d2sxio/hqhLn7iZn5PNqeQZp8EFevpO9rP1e8AvYtY/auSYGque8yLSHxkYTIvzuLztIlyBNZQ==}
+  '@rstest/core@1.0.1':
+    resolution: {integrity: sha512-Tj9856yj07lRt+be2xcgVwigAnvCjoszLT0MDsQ3st5L1yZVZfsnZVwuRJzgQLAOadoUgIZWzeY4+CTJgU+pAQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -3018,7 +3018,7 @@ snapshots:
     optionalDependencies:
       jiti: 2.7.0
 
-  '@rstest/core@1.0.0':
+  '@rstest/core@1.0.0-rc.1':
     dependencies:
       '@rsbuild/core': 2.4.0-rc.0
       '@types/chai': 5.2.3
@@ -3027,7 +3027,7 @@ snapshots:
       - '@module-federation/runtime-tools'
       - core-js
 
-  '@rstest/core@1.0.0-rc.1':
+  '@rstest/core@1.0.1':
     dependencies:
       '@rsbuild/core': 2.4.0-rc.0
       '@types/chai': 5.2.3
